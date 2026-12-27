@@ -1,0 +1,353 @@
+{
+  "cleaning": {
+    "raw_rows": 21613,
+    "missing_values_before": 0,
+    "duplicate_ids_removed": 177,
+    "anomalies_removed": 17,
+    "clean_rows": 21419
+  },
+  "eda": {
+    "top_correlations": {
+      "sqft_living": 0.7013,
+      "grade": 0.6668,
+      "sqft_above": 0.6045,
+      "sqft_living15": 0.5838,
+      "bathrooms": 0.5252,
+      "view": 0.3966,
+      "sqft_basement": 0.3239,
+      "bedrooms": 0.3169,
+      "lat": 0.3065,
+      "waterfront": 0.267,
+      "floors": 0.255,
+      "house_age": -0.051,
+      "dist_seattle_km": -0.288
+    },
+    "price_mean": 541762.27,
+    "price_median": 450500.0,
+    "price_min": 78000.0,
+    "price_max": 7700000.0,
+    "price_std": 367329.12,
+    "price_per_sqft_median": 245.24,
+    "sqft_living_mean": 2083.2,
+    "sqft_living_median": 1920.0,
+    "date_min": "2014-05-02",
+    "date_max": "2015-05-27",
+    "unique_zipcodes": 70,
+    "waterfront_count": 163,
+    "waterfront_median_price": 1400000.0,
+    "non_waterfront_median_price": 450000.0,
+    "monthly_trend": [
+      {
+        "year_month": "2014-05",
+        "median_price": 465000.0,
+        "mean_price": 549257.0389238695,
+        "avg_price_sqft": 264.0828581982034,
+        "volume": 1747
+      },
+      {
+        "year_month": "2014-06",
+        "median_price": 465000.0,
+        "mean_price": 558675.311627907,
+        "avg_price_sqft": 265.2971657191307,
+        "volume": 2150
+      },
+      {
+        "year_month": "2014-07",
+        "median_price": 469775.0,
+        "mean_price": 546903.5843621399,
+        "avg_price_sqft": 260.35178074297994,
+        "volume": 2187
+      },
+      {
+        "year_month": "2014-08",
+        "median_price": 445000.0,
+        "mean_price": 539739.6743335075,
+        "avg_price_sqft": 260.9199724920693,
+        "volume": 1913
+      },
+      {
+        "year_month": "2014-09",
+        "median_price": 450000.0,
+        "mean_price": 533649.2014882657,
+        "avg_price_sqft": 260.63651238724015,
+        "volume": 1747
+      },
+      {
+        "year_month": "2014-10",
+        "median_price": 449500.0,
+        "mean_price": 541878.6742179072,
+        "avg_price_sqft": 263.56044995849527,
+        "volume": 1854
+      },
+      {
+        "year_month": "2014-11",
+        "median_price": 435000.0,
+        "mean_price": 523742.4312320917,
+        "avg_price_sqft": 258.76902553123756,
+        "volume": 1396
+      },
+      {
+        "year_month": "2014-12",
+        "median_price": 434700.0,
+        "mean_price": 526031.4855967078,
+        "avg_price_sqft": 254.7640956581974,
+        "volume": 1458
+      },
+      {
+        "year_month": "2015-01",
+        "median_price": 440000.0,
+        "mean_price": 527397.4614594039,
+        "avg_price_sqft": 257.34730078974343,
+        "volume": 973
+      },
+      {
+        "year_month": "2015-02",
+        "median_price": 427000.0,
+        "mean_price": 508878.9300643087,
+        "avg_price_sqft": 259.8111179854295,
+        "volume": 1244
+      },
+      {
+        "year_month": "2015-03",
+        "median_price": 450000.0,
+        "mean_price": 543977.1872,
+        "avg_price_sqft": 273.7886261763777,
+        "volume": 1875
+      },
+      {
+        "year_month": "2015-04",
+        "median_price": 477000.0,
+        "mean_price": 562119.8411843876,
+        "avg_price_sqft": 278.8076272285957,
+        "volume": 2229
+      },
+      {
+        "year_month": "2015-05",
+        "median_price": 455000.0,
+        "mean_price": 558126.8111455109,
+        "avg_price_sqft": 284.41083655374183,
+        "volume": 646
+      }
+    ],
+    "top_zipcodes": [
+      {
+        "zipcode": 98039,
+        "median_price": 1905000.0,
+        "median_price_sqft": 564.9717514124294,
+        "count": 49
+      },
+      {
+        "zipcode": 98004,
+        "median_price": 1150000.0,
+        "median_price_sqft": 455.25291828793775,
+        "count": 315
+      },
+      {
+        "zipcode": 98040,
+        "median_price": 993750.0,
+        "median_price_sqft": 376.3708224934961,
+        "count": 282
+      },
+      {
+        "zipcode": 98112,
+        "median_price": 917500.0,
+        "median_price_sqft": 424.0352746212121,
+        "count": 268
+      },
+      {
+        "zipcode": 98005,
+        "median_price": 765475.0,
+        "median_price_sqft": 316.2138486042418,
+        "count": 168
+      },
+      {
+        "zipcode": 98006,
+        "median_price": 760184.5,
+        "median_price_sqft": 288.48901613464267,
+        "count": 490
+      },
+      {
+        "zipcode": 98119,
+        "median_price": 744975.0,
+        "median_price_sqft": 416.6527777777778,
+        "count": 184
+      },
+      {
+        "zipcode": 98075,
+        "median_price": 739999.5,
+        "median_price_sqft": 250.67455822087652,
+        "count": 358
+      },
+      {
+        "zipcode": 98109,
+        "median_price": 736000.0,
+        "median_price_sqft": 427.69607843137254,
+        "count": 109
+      },
+      {
+        "zipcode": 98102,
+        "median_price": 710000.0,
+        "median_price_sqft": 406.0431166185707,
+        "count": 104
+      }
+    ],
+    "bottom_zipcodes": [
+      {
+        "zipcode": 98002,
+        "median_price": 235000.0,
+        "median_price_sqft": 147.3684210526316,
+        "count": 197
+      },
+      {
+        "zipcode": 98168,
+        "median_price": 237000.0,
+        "median_price_sqft": 166.18217054263567,
+        "count": 264
+      },
+      {
+        "zipcode": 98032,
+        "median_price": 250000.0,
+        "median_price_sqft": 146.25850340136054,
+        "count": 123
+      },
+      {
+        "zipcode": 98001,
+        "median_price": 260000.0,
+        "median_price_sqft": 147.27570828461637,
+        "count": 358
+      },
+      {
+        "zipcode": 98188,
+        "median_price": 265000.0,
+        "median_price_sqft": 165.0,
+        "count": 135
+      }
+    ]
+  },
+  "modeling": {
+    "train_size": 17135,
+    "test_size": 4284,
+    "num_features": 32,
+    "features": [
+      "bedrooms",
+      "bathrooms",
+      "sqft_living",
+      "sqft_lot",
+      "floors",
+      "waterfront",
+      "view",
+      "condition",
+      "grade",
+      "sqft_above",
+      "sqft_basement",
+      "yr_built",
+      "yr_renovated",
+      "zipcode",
+      "lat",
+      "long",
+      "sqft_living15",
+      "sqft_lot15",
+      "sale_year",
+      "sale_month",
+      "house_age",
+      "is_renovated",
+      "effective_age",
+      "has_basement",
+      "basement_ratio",
+      "living_to_lot_ratio",
+      "living_to_neighbors15",
+      "bath_per_bed",
+      "sqft_per_room",
+      "grade_x_sqft",
+      "quality_score",
+      "dist_seattle_km"
+    ],
+    "model_results": {
+      "Linear Regression": {
+        "RMSE": 183217.17,
+        "MAE": 112354.52,
+        "R2": 0.778,
+        "MAPE_pct": 22.44
+      },
+      "Ridge Regression": {
+        "RMSE": 184020.82,
+        "MAE": 112860.23,
+        "R2": 0.7761,
+        "MAPE_pct": 22.58
+      },
+      "Random Forest": {
+        "RMSE": 132643.78,
+        "MAE": 68364.49,
+        "R2": 0.8837,
+        "MAPE_pct": 12.41
+      },
+      "Gradient Boosting": {
+        "RMSE": 121223.63,
+        "MAE": 65053.23,
+        "R2": 0.9028,
+        "MAPE_pct": 12.04
+      },
+      "XGBoost (Baseline)": {
+        "RMSE": 127109.07,
+        "MAE": 62924.72,
+        "R2": 0.8932,
+        "MAPE_pct": 11.53
+      },
+      "XGBoost (Tuned + Log-Target)": {
+        "RMSE": 126546.24,
+        "MAE": 62147.58,
+        "R2": 0.8941,
+        "MAPE_pct": 11.22
+      }
+    },
+    "best_model_name": "XGBoost (Tuned + Log-Target)",
+    "best_params": {
+      "subsample": 0.9,
+      "reg_lambda": 5.0,
+      "n_estimators": 800,
+      "min_child_weight": 3,
+      "max_depth": 6,
+      "learning_rate": 0.07,
+      "colsample_bytree": 0.75
+    },
+    "cv_5fold_r2_mean": 0.9046,
+    "cv_5fold_r2_std": 0.013,
+    "cv_5fold_rmse_mean": 113030.39,
+    "cv_5fold_rmse_std": 8481.45,
+    "top_10_features": {
+      "quality_score": 0.3103,
+      "grade_x_sqft": 0.252,
+      "lat": 0.1181,
+      "waterfront": 0.081,
+      "view": 0.0465,
+      "sqft_living": 0.0284,
+      "dist_seattle_km": 0.0207,
+      "sqft_living15": 0.0145,
+      "sale_year": 0.0111,
+      "long": 0.0104
+    },
+    "segment_metrics": {
+      "< $300k": {
+        "count": 885,
+        "MAE": 32930.55,
+        "MAPE_pct": 14.91
+      },
+      "$300k - $600k": {
+        "count": 2138,
+        "MAE": 42317.39,
+        "MAPE_pct": 9.79
+      },
+      "$600k - $1M": {
+        "count": 950,
+        "MAE": 76584.3,
+        "MAPE_pct": 10.04
+      },
+      "> $1M": {
+        "count": 311,
+        "MAE": 237514.58,
+        "MAPE_pct": 14.15
+      }
+    },
+    "median_relative_error": 0.0774
+  }
+}
