@@ -4,7 +4,7 @@ and Evaluation pipeline for Automated Real Estate Valuation (Đề tài 11).
 """
 
 import json
-import os
+import argparse
 import warnings
 from pathlib import Path
 
@@ -12,13 +12,13 @@ import joblib
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-import matplotlib.ticker as mtick
 import numpy as np
 import pandas as pd
 import seaborn as sns
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import LinearRegression, Ridge
+from catboost import CatBoostRegressor
+from sklearn.linear_model import Lasso, LinearRegression, Ridge
 from sklearn.metrics import mean_absolute_error, mean_absolute_percentage_error, mean_squared_error, r2_score
 from sklearn.model_selection import KFold, RandomizedSearchCV, cross_val_score, train_test_split
 from sklearn.pipeline import Pipeline
@@ -34,8 +34,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PATH = BASE_DIR / "kc_house_data.csv"
 CHARTS_DIR = BASE_DIR / "outputs" / "charts"
 MODELS_DIR = BASE_DIR / "models"
-CHARTS_DIR.mkdir(parents=True, exist_ok=True)
-MODELS_DIR.mkdir(parents=True, exist_ok=True)
+
 
 # Plot styling
 sns.set_theme(style="whitegrid", palette="deep")
@@ -57,7 +56,7 @@ def evaluate_predictions(y_true, y_pred) -> dict:
     }
 
 
-def generate_eda_charts(df: pd.DataFrame) -> dict:
+def generate_eda_charts(df: pd.DataFrame, models_dir: Path, charts_dir: Path) -> dict:
     """Generate high-resolution EDA & Market Trend charts and return key EDA stats."""
     eda_stats = {}
 
@@ -76,7 +75,7 @@ def generate_eda_charts(df: pd.DataFrame) -> dict:
     axes[1].set_xlabel("log10(Giá nhà)")
     axes[1].set_ylabel("Số lượng giao dịch")
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "01_price_distribution.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "01_price_distribution.png", bbox_inches="tight")
     plt.close()
 
     # 2. Correlation Heatmap (Top numeric features)
@@ -94,7 +93,7 @@ def generate_eda_charts(df: pd.DataFrame) -> dict:
     )
     ax.set_title("Ma trận tương quan (Correlation Heatmap) các đặc trưng chính", fontsize=13, fontweight="bold", pad=12)
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "02_correlation_heatmap.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "02_correlation_heatmap.png", bbox_inches="tight")
     plt.close()
 
     top_corr = corr_mat["price"].drop("price").sort_values(ascending=False)
@@ -117,7 +116,7 @@ def generate_eda_charts(df: pd.DataFrame) -> dict:
     axes[1].set_xlabel("Thang điểm Grade (1 - 13)")
     axes[1].set_ylabel("Giá nhà (Triệu USD)")
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "03_key_features_vs_price.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "03_key_features_vs_price.png", bbox_inches="tight")
     plt.close()
 
     # 4. Geographic Price Distribution (Lat/Long map)
@@ -136,7 +135,7 @@ def generate_eda_charts(df: pd.DataFrame) -> dict:
     ax.set_ylabel("Vĩ độ (Latitude)")
     ax.legend(loc="lower left")
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "04_geographic_price_map.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "04_geographic_price_map.png", bbox_inches="tight")
     plt.close()
 
     # 5. Market Trend Analysis (Monthly Average/Median Price & Sales Volume)
@@ -170,7 +169,7 @@ def generate_eda_charts(df: pd.DataFrame) -> dict:
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper left")
     ax1.set_title("Xu hướng Thị trường theo Tháng (05/2014 - 05/2015): Giá & Khối lượng Giao dịch", fontsize=12.5, fontweight="bold")
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "05_market_trend_monthly.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "05_market_trend_monthly.png", bbox_inches="tight")
     plt.close()
 
     # 6. Top 10 Zipcodes by Median Price
@@ -203,7 +202,7 @@ def generate_eda_charts(df: pd.DataFrame) -> dict:
     ax.set_xlabel("Zipcode")
     ax.set_ylabel("Giá trung vị (Nghìn USD)")
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "06_top_zipcodes.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "06_top_zipcodes.png", bbox_inches="tight")
     plt.close()
 
     # Collect stats
@@ -228,14 +227,14 @@ def generate_eda_charts(df: pd.DataFrame) -> dict:
     })
 
     # Save zipcode reference stats for the Streamlit app
-    zip_stats.to_csv(MODELS_DIR / "zipcode_stats.csv", index=False)
-    monthly.to_csv(MODELS_DIR / "monthly_trends.csv", index=False)
+    zip_stats.to_csv(models_dir / "zipcode_stats.csv", index=False)
+    monthly.to_csv(models_dir / "monthly_trends.csv", index=False)
 
     return eda_stats
 
 
-def train_and_evaluate_models(df: pd.DataFrame) -> dict:
-    """Train 5 regression models, tune XGBoost, evaluate & generate model charts."""
+def train_and_evaluate_models(df: pd.DataFrame, models_dir: Path, charts_dir: Path) -> dict:
+    """Compare regression models, tune XGBoost, evaluate & generate model charts."""
     X = df[MODEL_FEATURES].copy()
     y = df["price"].values
 
@@ -252,12 +251,20 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
             ("scaler", StandardScaler()),
             ("model", Ridge(alpha=10.0)),
         ]),
+        "Lasso Regression": Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", Lasso(alpha=100, max_iter=10000)),
+        ]),
+        "CatBoost": CatBoostRegressor(
+            iterations=600, depth=6, learning_rate=0.08, random_seed=42,
+            thread_count=2, verbose=False, allow_writing_files=False,
+        ),
         "Random Forest": RandomForestRegressor(
             n_estimators=200,
             max_depth=20,
             min_samples_leaf=2,
             random_state=42,
-            n_jobs=-1,
+            n_jobs=2,
         ),
         "Gradient Boosting": GradientBoostingRegressor(
             n_estimators=250,
@@ -273,27 +280,25 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
             subsample=0.85,
             colsample_bytree=0.85,
             random_state=42,
-            n_jobs=-1,
+            n_jobs=2,
             tree_method="hist",
         ),
     }
 
     results = {}
-    predictions = {}
 
     for name, model in models.items():
         print(f"Training {name}...")
         model.fit(X_train, y_train)
         y_pred = np.maximum(0, model.predict(X_test))
         results[name] = evaluate_predictions(y_test, y_pred)
-        predictions[name] = y_pred
         print(f"  -> {name}: R2={results[name]['R2']}, RMSE=${results[name]['RMSE']:,.0f}, MAE=${results[name]['MAE']:,.0f}, MAPE={results[name]['MAPE_pct']}%")
 
     # Hyperparameter-tuned XGBoost with Log-Target Transformation (handles right-skewed house prices!)
     print("Tuning XGBoost (Log-Target + RandomizedSearchCV)...")
     base_xgb = XGBRegressor(
         random_state=42,
-        n_jobs=-1,
+        n_jobs=1,
         tree_method="hist",
     )
     param_dist = {
@@ -319,7 +324,7 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
         scoring="r2",
         cv=3,
         random_state=42,
-        n_jobs=-1,
+        n_jobs=2,
         verbose=0,
     )
     search.fit(X_train, y_train)
@@ -327,16 +332,15 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
     y_pred_best = np.maximum(0, best_model.predict(X_test))
     best_name = "XGBoost (Tuned + Log-Target)"
     results[best_name] = evaluate_predictions(y_test, y_pred_best)
-    predictions[best_name] = y_pred_best
     print(f"  -> {best_name}: R2={results[best_name]['R2']}, RMSE=${results[best_name]['RMSE']:,.0f}, MAE=${results[best_name]['MAE']:,.0f}, MAPE={results[best_name]['MAPE_pct']}%")
 
     # 5-fold Cross-Validation on best model
     kf = KFold(n_splits=5, shuffle=True, random_state=42)
-    cv_r2 = cross_val_score(best_model, X, y, cv=kf, scoring="r2", n_jobs=-1)
-    cv_rmse = -cross_val_score(best_model, X, y, cv=kf, scoring="neg_root_mean_squared_error", n_jobs=-1)
+    cv_r2 = cross_val_score(best_model, X, y, cv=kf, scoring="r2", n_jobs=2)
+    cv_rmse = -cross_val_score(best_model, X, y, cv=kf, scoring="neg_root_mean_squared_error", n_jobs=2)
 
     # Save best model & artifacts
-    joblib.dump(best_model, MODELS_DIR / "best_valuation_model.joblib")
+    joblib.dump(best_model, models_dir / "best_valuation_model.joblib")
 
     # Feature importance from tuned XGBoost
     xgb_inner = best_model.regressor_
@@ -358,7 +362,7 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
     for i, v in enumerate(comp_df["RMSE"] / 1e3):
         axes[1].text(v + 2, i, f"${v:,.1f}k", va="center", fontsize=9, fontweight="bold")
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "07_model_comparison.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "07_model_comparison.png", bbox_inches="tight")
     plt.close()
 
     # Chart 8: Actual vs Predicted & Residual Distribution (Best Model)
@@ -379,7 +383,7 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
     axes[1].set_xlabel("Sai số (Thực tế - Dự đoán, Nghìn USD)")
     axes[1].set_ylabel("Tần suất")
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "08_actual_vs_predicted.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "08_actual_vs_predicted.png", bbox_inches="tight")
     plt.close()
 
     # Chart 9: Top 15 Feature Importances
@@ -392,7 +396,7 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
     for i, v in enumerate(top_imp.values):
         ax.text(v + 0.002, i, f"{v:.3f}", va="center", fontsize=8.5)
     plt.tight_layout()
-    plt.savefig(CHARTS_DIR / "09_feature_importance.png", bbox_inches="tight")
+    plt.savefig(charts_dir / "09_feature_importance.png", bbox_inches="tight")
     plt.close()
 
     # Error breakdown by price segment
@@ -410,7 +414,7 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
             "MAPE_pct": round(float(mean_absolute_percentage_error(grp["actual"], grp["pred"]) * 100), 2),
         }
 
-    # Estimate typical relative uncertainty (for confidence interval in app)
+    # Typical relative error displayed in the app.
     rel_err = np.abs(y_test - y_pred_best) / np.maximum(y_test, 1)
     median_rel_err = float(np.median(rel_err))
 
@@ -433,32 +437,38 @@ def train_and_evaluate_models(df: pd.DataFrame) -> dict:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data", type=Path, default=DATA_PATH)
+    parser.add_argument("--output", type=Path, default=MODELS_DIR)
+    args = parser.parse_args()
+    models_dir = args.output
+    charts_dir = CHARTS_DIR if models_dir == MODELS_DIR else models_dir / "charts"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    charts_dir.mkdir(parents=True, exist_ok=True)
+
     print("Loading and cleaning dataset...")
-    raw_df = load_raw_data(str(DATA_PATH))
+    raw_df = load_raw_data(str(args.data))
     clean_df, cleaning_summary = clean_data(raw_df)
     featured_df = engineer_features(clean_df)
 
-    # Save cleaned dataset sample/full for app exploration
-    featured_df.to_parquet(MODELS_DIR / "cleaned_housing_data.parquet", index=False) if False else featured_df.to_csv(
-        MODELS_DIR / "cleaned_housing_data.csv", index=False
-    )
+    featured_df.to_csv(models_dir / "cleaned_housing_data.csv", index=False)
 
     print("Generating EDA & Market Trend charts...")
-    eda_stats = generate_eda_charts(featured_df)
+    eda_stats = generate_eda_charts(featured_df, models_dir, charts_dir)
 
     print("Training and evaluating models...")
-    model_summary = train_and_evaluate_models(featured_df)
+    model_summary = train_and_evaluate_models(featured_df, models_dir, charts_dir)
 
     full_summary = {
         "cleaning": cleaning_summary,
         "eda": eda_stats,
         "modeling": model_summary,
     }
-    with open(MODELS_DIR / "pipeline_summary.json", "w", encoding="utf-8") as f:
+    with open(models_dir / "pipeline_summary.json", "w", encoding="utf-8") as f:
         json.dump(full_summary, f, indent=2, ensure_ascii=False)
 
     print("\nPipeline completed successfully!")
-    print(f"Summary saved to {MODELS_DIR / 'pipeline_summary.json'}")
+    print(f"Summary saved to {models_dir / 'pipeline_summary.json'}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,9 @@
+*
+!app.py
+!kc_house_data.csv
+!requirements.txt
+!models/
+!models/**
+!src/
+!src/**
+**/__pycache__
