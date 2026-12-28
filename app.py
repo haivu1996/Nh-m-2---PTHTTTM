@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 import folium
-from folium.plugins import HeatMap
+from folium.plugins import HeatMap, MiniMap
 import joblib
 import numpy as np
 import pandas as pd
@@ -433,81 +433,30 @@ with tab1:
                             st.error("Không đọc được ảnh hoặc tệp mô hình `models/houses_cnn.pt`.")
 
 # ==============================================================================
-# TAB 2: XU HƯỚNG THỊ TRƯỜNG (MỖI BIỂU ĐỒ 1 THÔNG ĐIỆP RÕ RÀNG)
+# TAB 2: XU HƯỚNG & PHÂN TÍCH THỊ TRƯỜNG (MULTI-ANGLE ANALYTICS)
 # ==============================================================================
 with tab2:
     top_zip_row = zip_stats.sort_values("median_price", ascending=False).iloc[0]
+    total_gmv = float(housing_df["price"].sum())
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Tổng giao dịch khảo sát", f"{summary['cleaning']['clean_rows']:,} căn")
-    k2.metric("Giá nhà trung vị", f"${summary['eda']['price_median']:,.0f}")
+    k2.metric("Tổng quy mô giao dịch", f"${total_gmv/1e9:.2f} tỷ USD")
     k3.metric("Đơn giá trung vị / sqft", f"${summary['eda']['price_per_sqft_median']:,.0f}")
-    k4.metric("Khu vực đắt nhất", f"ZIP {int(top_zip_row['zipcode'])}", f"${top_zip_row['median_price']/1e6:.2f}M")
+    k4.metric("Khu vực đắt nhất", f"ZIP {int(top_zip_row['zipcode'])} (Medina)", f"${top_zip_row['median_price']/1e6:.2f}M")
 
     st.write("")
-    with st.container(border=True):
-        h_left, h_right = st.columns([1.2, 1.0])
-        h_left.markdown("#### Biến động thị trường theo tháng (05/2014 – 05/2015)")
-        metric_choice = h_right.radio(
-            "Chọn chỉ số muốn xem",
-            ["Giá nhà trung vị", "Số lượng giao dịch", "Đơn giá / sqft"],
-            horizontal=True,
-            label_visibility="collapsed",
-        )
 
-        if metric_choice == "Giá nhà trung vị":
-            st.markdown('<div class="section-note">💡 Giá nhà giảm nhẹ vào mùa đông (cuối 2014 – đầu 2015) và tăng trở lại rõ rệt vào mùa xuân 04/2015 (đạt đỉnh $477,000).</div>', unsafe_allow_html=True)
-            fig_m = go.Figure(go.Scatter(
-                x=monthly_trends["year_month"],
-                y=monthly_trends["median_price"],
-                mode="lines+markers+text",
-                line=dict(color="#1D4ED8", width=3),
-                marker=dict(size=8),
-                fill="tozeroy",
-                fillcolor="rgba(37, 99, 235, 0.08)",
-                text=[f"${v/1e3:.0f}k" for v in monthly_trends["median_price"]],
-                textposition="top center",
-                hovertemplate="Tháng %{x}<br>Giá trung vị: $%{y:,.0f}<extra></extra>",
-            ))
-            fig_m.update_yaxes(title="Giá trung vị (USD)", tickprefix="$", range=[380000, 515000])
-        elif metric_choice == "Số lượng giao dịch":
-            st.markdown('<div class="section-note">💡 Thị trường mang tính mùa vụ rõ rệt: sôi động nhất vào mùa xuân–hè (06–07/2014 & 04/2015) và thấp nhất vào tháng 01/2015.</div>', unsafe_allow_html=True)
-            peak_vol = monthly_trends["volume"].max()
-            bar_colors = ["#1D4ED8" if v == peak_vol else "#93C5FD" for v in monthly_trends["volume"]]
-            fig_m = go.Figure(go.Bar(
-                x=monthly_trends["year_month"],
-                y=monthly_trends["volume"],
-                marker_color=bar_colors,
-                text=[f"{v:,}" for v in monthly_trends["volume"]],
-                textposition="outside",
-                hovertemplate="Tháng %{x}<br>Số giao dịch: %{y:,} căn<extra></extra>",
-            ))
-            fig_m.update_yaxes(title="Số lượng giao dịch (căn)", range=[0, peak_vol * 1.18])
-        else:
-            st.markdown('<div class="section-note">💡 Đơn giá trung bình trên mỗi sqft duy trì xu hướng tăng đều sang năm 2015, từ ~$264 lên ~$284/sqft.</div>', unsafe_allow_html=True)
-            fig_m = go.Figure(go.Scatter(
-                x=monthly_trends["year_month"],
-                y=monthly_trends["avg_price_sqft"],
-                mode="lines+markers+text",
-                line=dict(color="#0F766E", width=3),
-                marker=dict(size=8),
-                fill="tozeroy",
-                fillcolor="rgba(15, 118, 110, 0.08)",
-                text=[f"${v:.0f}" for v in monthly_trends["avg_price_sqft"]],
-                textposition="top center",
-                hovertemplate="Tháng %{x}<br>Đơn giá TB: $%{y:,.1f}/sqft<extra></extra>",
-            ))
-            fig_m.update_yaxes(title="Đơn giá trung bình (USD / sqft)", tickprefix="$", range=[240, 298])
-
-        fig_m.update_xaxes(title="")
-        apply_clean_layout(fig_m, height=310)
-        st.plotly_chart(fig_m, use_container_width=True)
-
-    col_map, col_rank = st.columns([1.15, 1.0], gap="large")
+    # --- GÓC NHÌN 1: KHÔNG GIAN ĐỊA LÝ & HIỆU ỨNG KHOẢNG CÁCH TRUNG TÂM ---
+    col_map, col_decay = st.columns([1.28, 1.0], gap="large")
 
     with col_map:
         with st.container(border=True):
-            st.markdown("#### Bản đồ nhiệt giá nhà theo khu vực")
-            st.markdown('<div class="section-note">💡 Vùng màu nóng (đỏ/cam) là khu vực có giá trung vị cao quanh trung tâm Seattle và hồ Washington. Rê chuột vào chấm trắng để xem chi tiết.</div>', unsafe_allow_html=True)
+            st.markdown("#### 🗺️ Bản đồ nhiệt giá nhà · King County, bang Washington (Hoa Kỳ)")
+            st.markdown(
+                '<div class="section-note">💡 <b>Bối cảnh địa lý:</b> Vùng đô thị Seattle – Bellevue (Tây Bắc nước Mỹ). '
+                'Bản đồ nhỏ góc phải dưới cho thấy vị trí toàn bang Washington; bật nút góc phải trên để chuyển chế độ <b>Bản đồ / Vệ tinh</b>.</div>',
+                unsafe_allow_html=True,
+            )
             # Giữ checkbox này là checkbox cuối cùng của app để tương thích src/check_app.py
             offline_map = st.checkbox("Xem biểu đồ tọa độ khi không có Internet")
             if offline_map:
@@ -516,60 +465,299 @@ with tab2:
                     hover_name="zipcode", color_continuous_scale="Turbo",
                     labels={"long": "Kinh độ", "lat": "Vĩ độ", "median_price": "Giá trung vị (USD)"},
                 )
-                apply_clean_layout(fig_off, height=370, showlegend=False)
+                apply_clean_layout(fig_off, height=410, showlegend=False)
                 st.plotly_chart(fig_off, use_container_width=True)
             else:
-                price_map = folium.Map(location=[47.52, -122.21], zoom_start=9)
+                price_map = folium.Map(location=[47.54, -122.22], zoom_start=10, tiles="OpenStreetMap")
+                folium.TileLayer(
+                    tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                    attr="Esri World Imagery",
+                    name="Ảnh vệ tinh (Satellite)",
+                ).add_to(price_map)
+
+                # MiniMap thu nhỏ 5 cấp để nhìn rõ bang Washington & bờ Tây Hoa Kỳ
+                MiniMap(toggle_display=True, zoom_level_offset=-5, position="bottomright").add_to(price_map)
+
+                # Lớp bản đồ nhiệt theo giá trung vị từng mã vùng
                 max_price = zip_stats["median_price"].max()
                 points = []
                 for row in zip_stats.itertuples():
                     points.append([row.lat, row.long, row.median_price / max_price])
+                    area_tag = f" ({ZIP_AREA_HINTS[int(row.zipcode)]})" if int(row.zipcode) in ZIP_AREA_HINTS else ""
                     folium.CircleMarker(
-                        [row.lat, row.long], radius=4, color="#1E3A8A", weight=1,
+                        [row.lat, row.long], radius=4.5, color="#0F172A", weight=1,
                         fill=True, fill_color="#FFFFFF", fill_opacity=0.9,
-                        tooltip=f"ZIP {row.zipcode} · Trung vị ${row.median_price:,.0f} · {row.count} giao dịch",
+                        tooltip=(
+                            f"<b>ZIP {int(row.zipcode)}{area_tag}</b><br>"
+                            f"Giá trung vị: <b>${row.median_price:,.0f}</b><br>"
+                            f"Đơn giá: ${row.median_price_sqft:,.0f}/sqft · {row.count} giao dịch"
+                        ),
                     ).add_to(price_map)
-                HeatMap(points, radius=21, blur=15, max_zoom=9, min_opacity=0.18).add_to(price_map)
-                components.html(price_map.get_root().render(), height=380)
+                HeatMap(points, name="Bản đồ nhiệt giá nhà", radius=22, blur=16, max_zoom=10, min_opacity=0.22).add_to(price_map)
 
-    with col_rank:
+                # Đánh dấu các địa danh nổi bật để định hướng trực quan
+                landmarks = [
+                    (47.6062, -122.3321, "Trung tâm Seattle (WA, USA)", "#1D4ED8"),
+                    (47.6101, -122.2015, "Bellevue (Khu tài chính)", "#7C3AED"),
+                    (47.6215, -122.2300, "Medina · Ven hồ Washington (Đắt nhất)", "#DC2626"),
+                    (47.4502, -122.3088, "Sân bay Quốc tế Sea-Tac", "#0F766E"),
+                ]
+                lm_group = folium.FeatureGroup(name="Địa danh định hướng")
+                for l_lat, l_lon, l_name, l_col in landmarks:
+                    folium.Marker(
+                        [l_lat, l_lon],
+                        tooltip=l_name,
+                        icon=folium.Icon(color="blue" if l_col == "#1D4ED8" else ("red" if l_col == "#DC2626" else ("purple" if l_col == "#7C3AED" else "green")), icon="info-sign"),
+                    ).add_to(lm_group)
+                lm_group.add_to(price_map)
+                folium.LayerControl(collapsed=True).add_to(price_map)
+
+                # Thang màu chú thích (Legend) trực tiếp trên bản đồ
+                legend_html = """
+                <div style="position: fixed; bottom: 18px; left: 18px; z-index: 9999;
+                     background: rgba(255,255,255,0.94); padding: 8px 12px; border-radius: 8px;
+                     border: 1px solid #CBD5E1; font-family: Segoe UI, Arial; font-size: 11.5px; color: #0F172A;
+                     box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
+                  <div style="font-weight: 700; margin-bottom: 4px;">🇺🇸 King County, Washington</div>
+                  <div style="margin-bottom: 3px;">Mức giá trung vị theo vùng:</div>
+                  <div style="height: 10px; width: 170px; border-radius: 4px;
+                       background: linear-gradient(to right, #2563EB, #22C55E, #FACC15, #EA580C, #DC2626);"></div>
+                  <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-top:2px;">
+                    <span>~$235k</span><span>$550k</span><span>$1M+</span><span>$1.9M</span>
+                  </div>
+                </div>
+                """
+                price_map.get_root().html.add_child(folium.Element(legend_html))
+                components.html(price_map.get_root().render(), height=420)
+
+    with col_decay:
         with st.container(border=True):
-            st.markdown("#### Xếp hạng khu vực theo giá trung vị")
-            rank_mode = st.radio(
-                "Chế độ xếp hạng",
-                ["Top 8 khu vực đắt nhất", "Top 8 khu vực giá mềm nhất"],
+            st.markdown("#### 📍 Hiệu ứng vị trí: Giá giảm bao nhiêu khi xa trung tâm Seattle?")
+            dist_df = housing_df[housing_df["dist_seattle_km"] <= 40].copy()
+            dist_df["Vành đai (km)"] = pd.cut(
+                dist_df["dist_seattle_km"],
+                bins=[0, 5, 10, 15, 20, 25, 30, 40],
+                labels=["0–5 km", "5–10 km", "10–15 km", "15–20 km", "20–25 km", "25–30 km", "30–40 km"],
+            )
+            ring_stats = dist_df.groupby("Vành đai (km)", observed=False).agg(
+                median_pps=("price_per_sqft", "median"),
+                median_price=("price", "median"),
+                count=("id", "count"),
+            ).reset_index()
+            inner_pps = float(ring_stats.iloc[0]["median_pps"])
+            outer_pps = float(ring_stats.iloc[-1]["median_pps"])
+            drop_pct = (1.0 - outer_pps / inner_pps) * 100
+
+            st.markdown(
+                f'<div class="section-note">💡 Trong bán kính <b>0–5 km</b> quanh trung tâm Seattle, đơn giá đạt <b>${inner_pps:,.0f}/sqft</b>, '
+                f'nhưng giảm tới <b>{drop_pct:.0f}%</b> (còn ~${outer_pps:,.0f}/sqft) ở vành đai ngoại ô 30–40 km.</div>',
+                unsafe_allow_html=True,
+            )
+            ring_colors = ["#1E3A8A", "#1D4ED8", "#2563EB", "#3B82F6", "#60A5FA", "#93C5FD", "#CBD5E1"]
+            fig_decay = go.Figure(go.Bar(
+                x=ring_stats["Vành đai (km)"].astype(str),
+                y=ring_stats["median_pps"],
+                marker_color=ring_colors,
+                text=[f"${v:,.0f}" for v in ring_stats["median_pps"]],
+                textposition="outside",
+                customdata=np.stack([ring_stats["median_price"], ring_stats["count"]], axis=-1),
+                hovertemplate=(
+                    "Vành đai: <b>%{x}</b><br>"
+                    "Đơn giá trung vị: <b>$%{y:,.0f}/sqft</b><br>"
+                    "Giá nhà trung vị: $%{customdata[0]:,.0f}<br>"
+                    "Số giao dịch: %{customdata[1]:,.0f} căn<extra></extra>"
+                ),
+            ))
+            fig_decay.update_xaxes(title="Khoảng cách tới trung tâm Seattle")
+            fig_decay.update_yaxes(title="Đơn giá trung vị (USD / sqft)", tickprefix="$", range=[0, inner_pps * 1.22])
+            apply_clean_layout(fig_decay, height=410)
+            st.plotly_chart(fig_decay, use_container_width=True)
+
+    # --- GÓC NHÌN 2: MA TRẬN ĐẦU TƯ (THANH KHOẢN VS GIÁ) & ĐÒN BẨY GIÁ TRỊ ---
+    col_quad, col_driver = st.columns([1.1, 1.0], gap="large")
+
+    with col_quad:
+        with st.container(border=True):
+            st.markdown("#### 🎯 Ma trận Thanh khoản vs Đơn giá theo 70 mã vùng")
+            med_vol = float(zip_stats["count"].median())
+            med_pps_zip = float(zip_stats["median_price_sqft"].median())
+            zip_quad = zip_stats.copy()
+            zip_quad["gmv_m"] = (zip_quad["mean_price"] * zip_quad["count"]) / 1e6
+            zip_quad["Khu vực"] = zip_quad["zipcode"].map(
+                lambda z: f"{int(z)} ({ZIP_AREA_HINTS[int(z)]})" if int(z) in ZIP_AREA_HINTS else f"ZIP {int(z)}"
+            )
+            zip_quad["Nhóm thị trường"] = np.where(
+                (zip_quad["count"] >= med_vol) & (zip_quad["median_price_sqft"] >= med_pps_zip),
+                "Sôi động & Giá cao",
+                np.where(
+                    (zip_quad["count"] >= med_vol) & (zip_quad["median_price_sqft"] < med_pps_zip),
+                    "Sôi động & Giá mềm (ở thực)",
+                    np.where(
+                        zip_quad["median_price_sqft"] >= med_pps_zip,
+                        "Hàng hiếm cao cấp",
+                        "Vùng ven trầm lắng",
+                    ),
+                ),
+            )
+            st.markdown(
+                '<div class="section-note">💡 Mỗi bong bóng là 1 mã vùng (kích thước = tổng doanh số). '
+                'Góc trên-phải là <b>điểm nóng giao dịch</b>; góc dưới-phải là vùng <b>dễ mua ở thực, thanh khoản cao</b>.</div>',
+                unsafe_allow_html=True,
+            )
+            fig_quad = px.scatter(
+                zip_quad,
+                x="count",
+                y="median_price_sqft",
+                size="gmv_m",
+                color="Nhóm thị trường",
+                hover_name="Khu vực",
+                color_discrete_map={
+                    "Sôi động & Giá cao": "#1D4ED8",
+                    "Sôi động & Giá mềm (ở thực)": "#0D9488",
+                    "Hàng hiếm cao cấp": "#DC2626",
+                    "Vùng ven trầm lắng": "#94A3B8",
+                },
+                hover_data={"count": ":,", "median_price": ":$,.0f", "median_price_sqft": ":$,.0f", "gmv_m": ":.1f"},
+                labels={
+                    "count": "Số lượng giao dịch (Thanh khoản)",
+                    "median_price_sqft": "Đơn giá trung vị ($/sqft)",
+                    "gmv_m": "Tổng doanh số ($M)",
+                },
+            )
+            fig_quad.add_vline(x=med_vol, line_dash="dot", line_color="#64748B")
+            fig_quad.add_hline(y=med_pps_zip, line_dash="dot", line_color="#64748B")
+            apply_clean_layout(fig_quad, height=370, showlegend=True)
+            fig_quad.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title=""))
+            st.plotly_chart(fig_quad, use_container_width=True)
+
+    with col_driver:
+        with st.container(border=True):
+            st.markdown("#### 🔍 Phân tích Đòn bẩy tăng giá (Value Drivers)")
+            driver_choice = st.radio(
+                "Chọn góc phân tích",
+                ["Cải tạo nhà theo thập kỷ", "Tầm nhìn & Giáp mặt nước", "Cơ cấu phân khúc giá"],
                 horizontal=True,
                 label_visibility="collapsed",
             )
-            if rank_mode == "Top 8 khu vực đắt nhất":
-                rank_df = zip_stats.sort_values("median_price", ascending=False).head(8).iloc[::-1]
-                bar_col = "#1D4ED8"
-                st.markdown('<div class="section-note">💡 Dẫn đầu là Medina (98039) và Bellevue (98004) ven hồ Washington, cao gấp 4–8 lần vùng ngoại ô phía Nam.</div>', unsafe_allow_html=True)
+
+            if driver_choice == "Cải tạo nhà theo thập kỷ":
+                dec_df = housing_df[(housing_df["yr_built"] >= 1920) & (housing_df["yr_built"] < 2000)].copy()
+                dec_df["Thập kỷ"] = ((dec_df["yr_built"] // 10) * 10).astype(str) + "s"
+                dec_grp = dec_df.groupby(["Thập kỷ", "is_renovated"])["price"].median().unstack()
+                dec_grp.columns = ["Chưa cải tạo", "Đã cải tạo"]
+                avg_uplift = float(((dec_grp["Đã cải tạo"] - dec_grp["Chưa cải tạo"]) / dec_grp["Chưa cải tạo"]).mean() * 100)
+                st.markdown(
+                    f'<div class="section-note">💡 Nhà xây giai đoạn 1920–1999 nếu <b>đã qua cải tạo</b> thường bán cao hơn trung bình <b>+{avg_uplift:.0f}%</b> so với nhà cùng tuổi chưa cải tạo.</div>',
+                    unsafe_allow_html=True,
+                )
+                fig_drv = go.Figure()
+                fig_drv.add_trace(go.Bar(name="Chưa cải tạo", x=dec_grp.index, y=dec_grp["Chưa cải tạo"], marker_color="#CBD5E1"))
+                fig_drv.add_trace(go.Bar(name="Đã cải tạo", x=dec_grp.index, y=dec_grp["Đã cải tạo"], marker_color="#0D9488"))
+                fig_drv.update_layout(barmode="group")
+                fig_drv.update_yaxes(title="Giá trung vị (USD)", tickprefix="$")
+                apply_clean_layout(fig_drv, height=345, showlegend=True)
+                fig_drv.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
+            elif driver_choice == "Tầm nhìn & Giáp mặt nước":
+                vw = housing_df.groupby(["view", "waterfront"])["price"].median().reset_index()
+                vw["Nhóm"] = vw["waterfront"].map({0: "Không giáp nước", 1: "Giáp biển / hồ"})
+                wf_ratio = summary["eda"]["waterfront_median_price"] / summary["eda"]["non_waterfront_median_price"]
+                st.markdown(
+                    f'<div class="section-note">💡 Bất động sản <b>giáp biển/hồ</b> có giá trung vị cao gấp <b>{wf_ratio:.1f} lần</b> nhà thường; ngay cả khi không giáp nước, tầm nhìn điểm 4 cũng giúp giá tăng gấp đôi.</div>',
+                    unsafe_allow_html=True,
+                )
+                fig_drv = px.bar(
+                    vw, x="view", y="price", color="Nhóm", barmode="group",
+                    color_discrete_map={"Không giáp nước": "#60A5FA", "Giáp biển / hồ": "#EA580C"},
+                    labels={"view": "Điểm tầm nhìn (0 = Thường, 4 = Đẹp nhất)", "price": "Giá trung vị (USD)"},
+                )
+                fig_drv.update_yaxes(tickprefix="$")
+                apply_clean_layout(fig_drv, height=345, showlegend=True)
+                fig_drv.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, title=""))
             else:
-                rank_df = zip_stats.sort_values("median_price", ascending=True).head(8).iloc[::-1]
-                bar_col = "#0D9488"
-                st.markdown('<div class="section-note">💡 Các khu vực phía Nam King County (98002, 98168, 98032) có mặt bằng giá dễ tiếp cận nhất ($235k–$280k).</div>', unsafe_allow_html=True)
+                tier_df = housing_df.copy()
+                tier_df["Phân khúc"] = pd.cut(
+                    tier_df["price"],
+                    bins=[0, 300_000, 600_000, 1_000_000, 1e9],
+                    labels=["Dưới $300k", "$300k – $600k", "$600k – $1M", "Trên $1M"],
+                )
+                t_agg = tier_df.groupby("Phân khúc", observed=False).agg(
+                    pct_cnt=("id", lambda s: len(s) / len(tier_df) * 100),
+                    pct_val=("price", lambda s: s.sum() / tier_df["price"].sum() * 100),
+                ).reset_index()
+                lux_cnt = float(t_agg.iloc[-1]["pct_cnt"])
+                lux_val = float(t_agg.iloc[-1]["pct_val"])
+                st.markdown(
+                    f'<div class="section-note">💡 Phân khúc siêu sang (<b>trên $1M</b>) chỉ chiếm <b>{lux_cnt:.1f}%</b> số căn bán ra nhưng đóng góp tới <b>{lux_val:.1f}%</b> tổng giá trị giao dịch toàn thị trường.</div>',
+                    unsafe_allow_html=True,
+                )
+                fig_drv = go.Figure()
+                fig_drv.add_trace(go.Bar(name="% Số lượng căn", x=t_agg["Phân khúc"].astype(str), y=t_agg["pct_cnt"], marker_color="#93C5FD", text=[f"{v:.1f}%" for v in t_agg["pct_cnt"]], textposition="outside"))
+                fig_drv.add_trace(go.Bar(name="% Tổng giá trị tiền", x=t_agg["Phân khúc"].astype(str), y=t_agg["pct_val"], marker_color="#1D4ED8", text=[f"{v:.1f}%" for v in t_agg["pct_val"]], textposition="outside"))
+                fig_drv.update_layout(barmode="group")
+                fig_drv.update_yaxes(title="Tỷ trọng (%)", range=[0, max(t_agg["pct_cnt"].max(), t_agg["pct_val"].max()) * 1.22])
+                apply_clean_layout(fig_drv, height=345, showlegend=True)
+                fig_drv.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
 
-            labels_y = [
-                f"{int(z)} ({ZIP_AREA_HINTS[int(z)]})" if int(z) in ZIP_AREA_HINTS else f"ZIP {int(z)}"
-                for z in rank_df["zipcode"]
-            ]
-            fig_zip = go.Figure(go.Bar(
-                x=rank_df["median_price"],
-                y=labels_y,
-                orientation="h",
-                marker_color=bar_col,
-                text=[f" ${v/1e3:,.0f}k" for v in rank_df["median_price"]],
-                textposition="outside",
-                cliponaxis=False,
-                hovertemplate="%{y}<br>Giá trung vị: $%{x:,.0f}<extra></extra>",
+            st.plotly_chart(fig_drv, use_container_width=True)
+
+    # --- GÓC NHÌN 3: DIỄN BIẾN THEO THÁNG & MÙA VỤ ---
+    with st.container(border=True):
+        h_left, h_right = st.columns([1.15, 1.0])
+        h_left.markdown("#### 📅 Diễn biến thị trường theo tháng & tính mùa vụ (05/2014 – 05/2015)")
+        metric_choice = h_right.radio(
+            "Chọn chỉ số muốn xem",
+            ["Giá nhà trung vị", "Số lượng giao dịch", "Đơn giá / sqft"],
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+
+        if metric_choice == "Giá nhà trung vị":
+            avg_line = float(monthly_trends["median_price"].mean())
+            st.markdown(
+                f'<div class="section-note">💡 Đường đứt nét là mức trung bình 13 tháng (${avg_line:,.0f}). '
+                'Giá tạo đáy mùa đông vào 02/2015 ($427k) rồi bật tăng +11,7% lên đỉnh 04/2015 ($477k).</div>',
+                unsafe_allow_html=True,
+            )
+            fig_m = go.Figure(go.Scatter(
+                x=monthly_trends["year_month"], y=monthly_trends["median_price"],
+                mode="lines+markers+text", line=dict(color="#1D4ED8", width=3), marker=dict(size=8),
+                fill="tozeroy", fillcolor="rgba(37, 99, 235, 0.08)",
+                text=[f"${v/1e3:.0f}k" for v in monthly_trends["median_price"]], textposition="top center",
+                hovertemplate="Tháng %{x}<br>Giá trung vị: $%{y:,.0f}<extra></extra>",
             ))
-            fig_zip.update_xaxes(visible=False, range=[0, rank_df["median_price"].max() * 1.24])
-            fig_zip.update_yaxes(title="")
-            apply_clean_layout(fig_zip, height=380)
-            st.plotly_chart(fig_zip, use_container_width=True)
+            fig_m.add_hline(y=avg_line, line_dash="dash", line_color="#64748B", annotation_text=f"TB 13 tháng: ${avg_line/1e3:.0f}k")
+            fig_m.update_yaxes(title="Giá trung vị (USD)", tickprefix="$", range=[390000, 515000])
+        elif metric_choice == "Số lượng giao dịch":
+            peak_vol = int(monthly_trends["volume"].max())
+            avg_vol = float(monthly_trends["volume"].mean())
+            st.markdown(
+                f'<div class="section-note">💡 Mùa cao điểm mua bán rơi vào tháng 4 – tháng 7 (>2.100 căn/tháng), cao gấp 2,3 lần đáy mùa đông tháng 01/2015 (973 căn).</div>',
+                unsafe_allow_html=True,
+            )
+            bar_colors = ["#1D4ED8" if v >= 2100 else "#93C5FD" for v in monthly_trends["volume"]]
+            fig_m = go.Figure(go.Bar(
+                x=monthly_trends["year_month"], y=monthly_trends["volume"],
+                marker_color=bar_colors, text=[f"{v:,}" for v in monthly_trends["volume"]], textposition="outside",
+                hovertemplate="Tháng %{x}<br>Số giao dịch: %{y:,} căn<extra></extra>",
+            ))
+            fig_m.add_hline(y=avg_vol, line_dash="dash", line_color="#64748B", annotation_text=f"TB: {avg_vol:,.0f} căn/tháng")
+            fig_m.update_yaxes(title="Số lượng giao dịch (căn)", range=[0, peak_vol * 1.2])
+        else:
+            st.markdown('<div class="section-note">💡 Đơn giá trung bình trên mỗi sqft tăng đều sang năm 2015 (+7,7% từ $264 lên $284/sqft), phản ánh lực cầu mạnh.</div>', unsafe_allow_html=True)
+            fig_m = go.Figure(go.Scatter(
+                x=monthly_trends["year_month"], y=monthly_trends["avg_price_sqft"],
+                mode="lines+markers+text", line=dict(color="#0F766E", width=3), marker=dict(size=8),
+                fill="tozeroy", fillcolor="rgba(15, 118, 110, 0.08)",
+                text=[f"${v:.0f}" for v in monthly_trends["avg_price_sqft"]], textposition="top center",
+                hovertemplate="Tháng %{x}<br>Đơn giá TB: $%{y:,.1f}/sqft<extra></extra>",
+            ))
+            fig_m.update_yaxes(title="Đơn giá TB (USD / sqft)", tickprefix="$", range=[242, 298])
 
-    with st.expander("📋 Tra cứu bảng đầy đủ 70 mã vùng (Zipcode)", expanded=False):
+        fig_m.update_xaxes(title="")
+        apply_clean_layout(fig_m, height=285)
+        st.plotly_chart(fig_m, use_container_width=True)
+
+    with st.expander("📋 Tra cứu bảng chi tiết 70 mã vùng (Zipcode)", expanded=False):
         zip_display = zip_stats.sort_values("median_price", ascending=False).copy()
         zip_display.columns = ["Zipcode", "Giá trung vị (USD)", "Giá trung bình (USD)", "Đơn giá ($/sqft)", "Số giao dịch", "Vĩ độ", "Kinh độ"]
         st.dataframe(
