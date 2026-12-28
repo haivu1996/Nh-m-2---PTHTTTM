@@ -152,16 +152,30 @@ FEATURE_VN_MAP = {
     "zipcode": "Mã bưu chính khu vực",
 }
 ZIP_AREA_HINTS = {
-    98039: "Medina (siêu sang)",
-    98004: "Bellevue (trung tâm)",
-    98040: "Mercer Island",
-    98112: "Seattle · Capitol Hill",
-    98103: "Seattle · Green Lake",
-    98115: "Seattle · Ravenna",
-    98006: "Bellevue · Somerset",
-    98052: "Redmond (khu công nghệ)",
-    98033: "Kirkland",
-    98002: "Auburn (giá mềm)",
+    98001: "Auburn", 98002: "Auburn (Trung tâm)", 98003: "Federal Way",
+    98004: "Bellevue (Trung tâm)", 98005: "Bellevue · Wilburton", 98006: "Bellevue · Somerset",
+    98007: "Bellevue · Crossroads", 98008: "Bellevue · Lake Hills", 98010: "Black Diamond",
+    98011: "Bothell", 98014: "Carnation", 98019: "Duvall",
+    98022: "Enumclaw", 98023: "Federal Way (Tây)", 98024: "Fall City",
+    98027: "Issaquah", 98028: "Kenmore", 98029: "Issaquah Highlands",
+    98030: "Kent (Đông)", 98031: "Kent · East Hill", 98032: "Kent (Tây)",
+    98033: "Kirkland", 98034: "Kirkland (Bắc)", 98038: "Maple Valley",
+    98039: "Medina (Siêu sang)", 98040: "Mercer Island", 98042: "Covington / Kent",
+    98045: "North Bend", 98052: "Redmond (Microsoft HQ)", 98053: "Redmond (Đông)",
+    98055: "Renton (Tây)", 98056: "Renton · Kennydale", 98058: "Renton · Fairwood",
+    98059: "Renton Highlands", 98065: "Snoqualmie", 98070: "Vashon Island",
+    98072: "Woodinville", 98074: "Sammamish (Bắc)", 98075: "Sammamish (Nam)",
+    98077: "Woodinville (Đông)", 98092: "Auburn (Đông)",
+    98102: "Seattle · Eastlake", 98103: "Seattle · Green Lake", 98105: "Seattle · Univ. District",
+    98106: "Seattle · Delridge", 98107: "Seattle · Ballard", 98108: "Seattle · Georgetown",
+    98109: "Seattle · Queen Anne", 98112: "Seattle · Capitol Hill", 98115: "Seattle · Ravenna",
+    98116: "Seattle · West Seattle", 98117: "Seattle · Crown Hill", 98118: "Seattle · Rainier Valley",
+    98119: "Seattle · Queen Anne (Tây)", 98122: "Seattle · Central District", 98125: "Seattle · Lake City",
+    98126: "Seattle · High Point", 98133: "Seattle · Shoreline (Nam)", 98136: "Seattle · Fauntleroy",
+    98144: "Seattle · Beacon Hill", 98146: "Burien / White Center", 98148: "Burien",
+    98155: "Shoreline", 98166: "Burien (Ven biển)", 98168: "Tukwila / SeaTac",
+    98177: "Shoreline (Ven biển)", 98178: "Skyway / Rainier Beach", 98188: "SeaTac",
+    98198: "Des Moines", 98199: "Seattle · Magnolia",
 }
 SQFT_TO_M2 = 0.092903
 
@@ -451,10 +465,10 @@ with tab2:
 
     with col_map:
         with st.container(border=True):
-            st.markdown("#### 🗺️ Bản đồ nhiệt giá nhà · King County, bang Washington (Hoa Kỳ)")
+            st.markdown("#### 🗺️ Bản đồ phân vùng giá nhà theo 70 khu vực · King County (WA, Hoa Kỳ)")
             st.markdown(
-                '<div class="section-note">💡 <b>Bối cảnh địa lý:</b> Vùng đô thị Seattle – Bellevue (Tây Bắc nước Mỹ). '
-                'Bản đồ nhỏ góc phải dưới cho thấy vị trí toàn bang Washington; bật nút góc phải trên để chuyển chế độ <b>Bản đồ / Vệ tinh</b>.</div>',
+                '<div class="section-note">💡 <b>Tô màu theo ranh giới thực tế của từng mã vùng (Choropleth):</b> '
+                'Rê chuột vào bất kỳ khu vực nào để làm nổi bật ranh giới và xem tên khu vực, giá trung vị, đơn giá/sqft và số giao dịch.</div>',
                 unsafe_allow_html=True,
             )
             # Giữ checkbox này là checkbox cuối cùng của app để tương thích src/check_app.py
@@ -465,70 +479,102 @@ with tab2:
                     hover_name="zipcode", color_continuous_scale="Turbo",
                     labels={"long": "Kinh độ", "lat": "Vĩ độ", "median_price": "Giá trung vị (USD)"},
                 )
-                apply_clean_layout(fig_off, height=410, showlegend=False)
+                apply_clean_layout(fig_off, height=430, showlegend=False)
                 st.plotly_chart(fig_off, use_container_width=True)
             else:
-                price_map = folium.Map(location=[47.54, -122.22], zoom_start=10, tiles="OpenStreetMap")
+                price_map = folium.Map(location=[47.49, -122.15], zoom_start=9, tiles="OpenStreetMap")
                 folium.TileLayer(
                     tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
                     attr="Esri World Imagery",
                     name="Ảnh vệ tinh (Satellite)",
                 ).add_to(price_map)
 
-                # MiniMap thu nhỏ 5 cấp để nhìn rõ bang Washington & bờ Tây Hoa Kỳ
+                # MiniMap thu nhỏ 5 cấp để nhìn rõ bang Washington & bờ Tây nước Mỹ
                 MiniMap(toggle_display=True, zoom_level_offset=-5, position="bottomright").add_to(price_map)
 
-                # Lớp bản đồ nhiệt theo giá trung vị từng mã vùng
-                max_price = zip_stats["median_price"].max()
-                points = []
-                for row in zip_stats.itertuples():
-                    points.append([row.lat, row.long, row.median_price / max_price])
-                    area_tag = f" ({ZIP_AREA_HINTS[int(row.zipcode)]})" if int(row.zipcode) in ZIP_AREA_HINTS else ""
-                    folium.CircleMarker(
-                        [row.lat, row.long], radius=4.5, color="#0F172A", weight=1,
-                        fill=True, fill_color="#FFFFFF", fill_opacity=0.9,
-                        tooltip=(
-                            f"<b>ZIP {int(row.zipcode)}{area_tag}</b><br>"
-                            f"Giá trung vị: <b>${row.median_price:,.0f}</b><br>"
-                            f"Đơn giá: ${row.median_price_sqft:,.0f}/sqft · {row.count} giao dịch"
+                geojson_path = BASE_DIR / "models" / "king_county_zipcodes.geojson"
+                zip_lookup = {int(r.zipcode): r for r in zip_stats.itertuples()}
+
+                if geojson_path.exists():
+                    geo_data = json.loads(geojson_path.read_text(encoding="utf-8"))
+                    # Gắn trực tiếp dữ liệu giá & tên khu vực vào properties của từng polygon
+                    for feat in geo_data["features"]:
+                        z_int = int(feat["properties"]["zipcode"])
+                        row = zip_lookup.get(z_int)
+                        feat["properties"]["area_name"] = ZIP_AREA_HINTS.get(z_int, f"Khu vực {z_int}")
+                        if row is not None:
+                            feat["properties"]["median_price_fmt"] = f"${row.median_price:,.0f}"
+                            feat["properties"]["pps_fmt"] = f"${row.median_price_sqft:,.0f} / sqft"
+                            feat["properties"]["count_fmt"] = f"{int(row.count):,} giao dịch"
+                            feat["properties"]["median_price_num"] = float(row.median_price)
+                        else:
+                            feat["properties"]["median_price_fmt"] = "N/A"
+                            feat["properties"]["pps_fmt"] = "N/A"
+                            feat["properties"]["count_fmt"] = "0"
+                            feat["properties"]["median_price_num"] = 0.0
+
+                    # Thang màu theo phân khúc giá rõ ràng (xanh -> vàng -> cam -> đỏ)
+                    def get_zone_color(price_val: float) -> str:
+                        if price_val >= 900_000:
+                            return "#B91C1C"  # Siêu sang (>= $900k)
+                        if price_val >= 650_000:
+                            return "#EA580C"  # Cao cấp ($650k - $900k)
+                        if price_val >= 480_000:
+                            return "#F59E0B"  # Khá cao ($480k - $650k)
+                        if price_val >= 350_000:
+                            return "#38BDF8"  # Trung bình ($350k - $480k)
+                        return "#1D4ED8"      # Giá mềm (< $350k)
+
+                    folium.GeoJson(
+                        geo_data,
+                        name="Phân vùng giá nhà (70 khu vực)",
+                        style_function=lambda feat: {
+                            "fillColor": get_zone_color(feat["properties"]["median_price_num"]),
+                            "color": "#1E293B",
+                            "weight": 1.0,
+                            "fillOpacity": 0.68,
+                        },
+                        highlight_function=lambda feat: {
+                            "weight": 2.8,
+                            "color": "#0F172A",
+                            "fillOpacity": 0.88,
+                        },
+                        tooltip=folium.GeoJsonTooltip(
+                            fields=["area_name", "zipcode", "median_price_fmt", "pps_fmt", "count_fmt"],
+                            aliases=["Khu vực:", "Mã vùng (ZIP):", "Giá trung vị:", "Đơn giá:", "Thanh khoản:"],
+                            localize=True,
+                            sticky=True,
+                            style=(
+                                "background-color: white; color: #0F172A; font-family: Segoe UI, Arial; "
+                                "font-size: 12px; padding: 8px 10px; border-radius: 6px; "
+                                "box-shadow: 0 2px 8px rgba(0,0,0,0.18);"
+                            ),
                         ),
                     ).add_to(price_map)
-                HeatMap(points, name="Bản đồ nhiệt giá nhà", radius=22, blur=16, max_zoom=10, min_opacity=0.22).add_to(price_map)
 
-                # Đánh dấu các địa danh nổi bật để định hướng trực quan
-                landmarks = [
-                    (47.6062, -122.3321, "Trung tâm Seattle (WA, USA)", "#1D4ED8"),
-                    (47.6101, -122.2015, "Bellevue (Khu tài chính)", "#7C3AED"),
-                    (47.6215, -122.2300, "Medina · Ven hồ Washington (Đắt nhất)", "#DC2626"),
-                    (47.4502, -122.3088, "Sân bay Quốc tế Sea-Tac", "#0F766E"),
-                ]
-                lm_group = folium.FeatureGroup(name="Địa danh định hướng")
-                for l_lat, l_lon, l_name, l_col in landmarks:
-                    folium.Marker(
-                        [l_lat, l_lon],
-                        tooltip=l_name,
-                        icon=folium.Icon(color="blue" if l_col == "#1D4ED8" else ("red" if l_col == "#DC2626" else ("purple" if l_col == "#7C3AED" else "green")), icon="info-sign"),
-                    ).add_to(lm_group)
-                lm_group.add_to(price_map)
+                # Lớp bản đồ nhiệt tùy chọn (tắt mặc định để không che ranh giới khu vực)
+                max_price = zip_stats["median_price"].max()
+                heat_points = [[r.lat, r.long, r.median_price / max_price] for r in zip_stats.itertuples()]
+                HeatMap(heat_points, name="Lớp bản đồ nhiệt (tùy chọn)", show=False, radius=22, blur=16, max_zoom=10).add_to(price_map)
+
                 folium.LayerControl(collapsed=True).add_to(price_map)
 
-                # Thang màu chú thích (Legend) trực tiếp trên bản đồ
+                # Chú giải 5 phân khúc màu sắc rõ ràng trên bản đồ
                 legend_html = """
                 <div style="position: fixed; bottom: 18px; left: 18px; z-index: 9999;
-                     background: rgba(255,255,255,0.94); padding: 8px 12px; border-radius: 8px;
+                     background: rgba(255,255,255,0.95); padding: 9px 12px; border-radius: 8px;
                      border: 1px solid #CBD5E1; font-family: Segoe UI, Arial; font-size: 11.5px; color: #0F172A;
-                     box-shadow: 0 2px 6px rgba(0,0,0,0.12);">
-                  <div style="font-weight: 700; margin-bottom: 4px;">🇺🇸 King County, Washington</div>
-                  <div style="margin-bottom: 3px;">Mức giá trung vị theo vùng:</div>
-                  <div style="height: 10px; width: 170px; border-radius: 4px;
-                       background: linear-gradient(to right, #2563EB, #22C55E, #FACC15, #EA580C, #DC2626);"></div>
-                  <div style="display:flex; justify-content:space-between; font-size:10.5px; margin-top:2px;">
-                    <span>~$235k</span><span>$550k</span><span>$1M+</span><span>$1.9M</span>
-                  </div>
+                     box-shadow: 0 2px 6px rgba(0,0,0,0.14); line-height: 1.5;">
+                  <div style="font-weight: 700; margin-bottom: 4px;">🇺🇸 King County · Giá trung vị</div>
+                  <div><span style="display:inline-block;width:12px;height:12px;background:#B91C1C;border-radius:2px;margin-right:6px;"></span>Siêu sang (&ge; $900k)</div>
+                  <div><span style="display:inline-block;width:12px;height:12px;background:#EA580C;border-radius:2px;margin-right:6px;"></span>Cao cấp ($650k – $900k)</div>
+                  <div><span style="display:inline-block;width:12px;height:12px;background:#F59E0B;border-radius:2px;margin-right:6px;"></span>Khá cao ($480k – $650k)</div>
+                  <div><span style="display:inline-block;width:12px;height:12px;background:#38BDF8;border-radius:2px;margin-right:6px;"></span>Trung bình ($350k – $480k)</div>
+                  <div><span style="display:inline-block;width:12px;height:12px;background:#1D4ED8;border-radius:2px;margin-right:6px;"></span>Giá mềm (&lt; $350k)</div>
                 </div>
                 """
                 price_map.get_root().html.add_child(folium.Element(legend_html))
-                components.html(price_map.get_root().render(), height=420)
+                components.html(price_map.get_root().render(), height=440)
 
     with col_decay:
         with st.container(border=True):
