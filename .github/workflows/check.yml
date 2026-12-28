@@ -1,0 +1,30 @@
+name: Check valuation app
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build web
+      - name: Test Streamlit and the saved models
+        run: docker compose run --rm web python src/check_app.py
+      - name: Train and validate a new version
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          docker compose run --rm web python src/pipeline.py --download
+          docker compose run --rm web python src/check_app.py
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        with:
+          name: king-county
+          path: runs/
+          retention-days: 14

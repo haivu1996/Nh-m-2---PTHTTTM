@@ -11,12 +11,15 @@ import json
 import sys
 from pathlib import Path
 
+import folium
+from folium.plugins import HeatMap
 import joblib
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
 # Ensure src is importable
 BASE_DIR = Path(__file__).resolve().parent
@@ -24,8 +27,10 @@ sys.path.insert(0, str(BASE_DIR / "src"))
 
 from preprocessing import MODEL_FEATURES, engineer_features, haversine_km
 
-MODELS_DIR = BASE_DIR / "models"
-CHARTS_DIR = BASE_DIR / "outputs" / "charts"
+RUNS_DIR = BASE_DIR / "runs"
+current = RUNS_DIR / "current.txt"
+version = current.read_text().strip() if current.exists() else None
+models_dir = RUNS_DIR / version if version else BASE_DIR / "models"
 
 st.set_page_config(
     page_title="Định giá Bất động sản & Phân tích Xu hướng Thị trường",
@@ -80,19 +85,19 @@ st.markdown(
 )
 
 
-@st.cache_resource
-def load_artifacts():
-    model = joblib.load(MODELS_DIR / "best_valuation_model.joblib")
-    with open(MODELS_DIR / "pipeline_summary.json", "r", encoding="utf-8") as f:
+@st.cache_resource(max_entries=2)
+def load_artifacts(directory):
+    model = joblib.load(directory / "best_valuation_model.joblib")
+    with open(directory / "pipeline_summary.json", "r", encoding="utf-8") as f:
         summary = json.load(f)
-    zip_stats = pd.read_csv(MODELS_DIR / "zipcode_stats.csv")
-    monthly_trends = pd.read_csv(MODELS_DIR / "monthly_trends.csv")
-    housing_df = pd.read_csv(MODELS_DIR / "cleaned_housing_data.csv")
+    zip_stats = pd.read_csv(directory / "zipcode_stats.csv")
+    monthly_trends = pd.read_csv(directory / "monthly_trends.csv")
+    housing_df = pd.read_csv(directory / "cleaned_housing_data.csv")
     return model, summary, zip_stats, monthly_trends, housing_df
 
 
 try:
-    model, summary, zip_stats, monthly_trends, housing_df = load_artifacts()
+    model, summary, zip_stats, monthly_trends, housing_df = load_artifacts(models_dir)
 except Exception as e:
     st.error(f"Không thể tải mô hình hoặc dữ liệu. Vui lòng chạy `python src/train_and_eda.py` trước.\nChi tiết lỗi: {e}")
     st.stop()
@@ -110,10 +115,11 @@ with st.sidebar:
     st.markdown("### 📊 Tóm tắt Mô hình")
     best_name = summary["modeling"]["best_model_name"]
     best_metrics = summary["modeling"]["model_results"][best_name]
-    st.metric("Mô hình tối ưu", "XGBoost (Log-Target)")
-    st.metric("Độ chính xác R² (Test)", f"{best_metrics['R2']:.4f}")
+    st.write("Mô hình đang dùng", best_name)
+    st.caption(f"Phiên bản: {version or 'Gốc'}")
+    st.metric("Hệ số R² (Test)", f"{best_metrics['R2']:.4f}")
     st.metric("Sai số trung bình (MAPE)", f"{best_metrics['MAPE_pct']:.2f}%")
-    st.metric("Dữ liệu huấn luyện", f"{summary['cleaning']['clean_rows']:,} căn")
+    st.metric("Dữ liệu huấn luyện", f"{summary['modeling']['train_size']:,} căn")
 
 # Header
 st.markdown(
@@ -220,7 +226,7 @@ with tab1:
             <div class="prediction-card">
                 <div style="font-size: 0.95rem; font-weight: 600; color: #2563EB;">GIÁ TRỊ ƯỚC TÍNH (ESTIMATED MARKET VALUE)</div>
                 <div class="prediction-price">${pred_price:,.0f}</div>
-                <div class="prediction-range">Khoảng giá hợp lý (±{med_rel_err*100:.1f}%): <b>${low_est:,.0f} — ${high_est:,.0f}</b></div>
+                <div class="prediction-range">Tham khảo theo sai số trung vị (±{med_rel_err*100:.1f}%): <b>${low_est:,.0f} — ${high_est:,.0f}</b></div>
             </div>
             """,
             unsafe_allow_html=True,
@@ -250,7 +256,7 @@ with tab1:
         )
         fig_comp.update_layout(showlegend=False, height=280, margin=dict(t=40, b=10, l=10, r=10))
         fig_comp.update_traces(textposition="outside")
-        st.plotly_chart(fig_comp, use_container_width=True)
+        st.plotly_chart(fig_comp, width="stretch")
 
         # Sensitivity analysis: how sqft_living affects predicted price
         sqft_grid = np.linspace(max(600, sqft_living - 1000), min(8000, sqft_living + 1000), 15)
@@ -276,7 +282,28 @@ with tab1:
             height=260,
             margin=dict(t=40, b=10, l=10, r=10),
         )
-        st.plotly_chart(fig_sens, use_container_width=True)
+        st.plotly_chart(fig_sens, width="stretch")
+
+    with st.expander("Thử định giá bằng ảnh mặt tiền · Houses Dataset"):
+        st.caption("Thí nghiệm riêng trên 535 căn của Houses Dataset. Mặc định là căn số 118 thuộc tập kiểm thử.")
+        st.markdown("[Ảnh mặt tiền căn 118 · Ahmed & Moustafa (2016)](https://raw.githubusercontent.com/emanhamed/Houses-dataset/master/Houses%20Dataset/118_frontal.jpg)")
+        with st.form("houses"):
+            left, right = st.columns(2)
+            rooms = left.number_input("Phòng ngủ", 1, 20, 3)
+            baths = right.number_input("Phòng tắm", 0.5, 20.0, 2.5, step=0.5)
+            area = left.number_input("Diện tích nhà (sqft)", 100, 30000, 1915)
+            zipcode = right.number_input("ZIP của nhà trong ảnh", 0, 99999, 92021)
+            picture = st.file_uploader("Ảnh mặt tiền", type=["jpg", "jpeg", "png"])
+            if st.form_submit_button("Định giá bằng CNN"):
+                if picture is None:
+                    st.warning("Hãy chọn ảnh mặt tiền.")
+                else:
+                    from houses_cnn import predict
+                    try:
+                        estimate = predict(picture, rooms, baths, area, zipcode)
+                        st.metric("Dự đoán thử nghiệm", f"${estimate:,.0f}")
+                    except OSError:
+                        st.error("Không đọc được ảnh hoặc mô hình. Kiểm tra ảnh và models/houses_cnn.pt.")
 
 # ==============================================================================
 # TAB 2: MARKET TREND ANALYSIS
@@ -313,25 +340,31 @@ with tab2:
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         height=420,
     )
-    st.plotly_chart(fig_trend, use_container_width=True)
+    st.plotly_chart(fig_trend, width="stretch")
 
     col_map, col_zip = st.columns([1.2, 1.0], gap="large")
     with col_map:
-        st.markdown("#### 🗺️ Bản đồ Phân bố Giá theo Không gian")
-        sample_map = housing_df.sample(min(4000, len(housing_df)), random_state=42)
-        cap_price = sample_map["price"].quantile(0.95)
-        sample_map = sample_map.assign(price_capped=np.minimum(sample_map["price"], cap_price))
-        fig_map = px.scatter(
-            sample_map,
-            x="long", y="lat",
-            color="price_capped",
-            color_continuous_scale="Plasma",
-            hover_data={"zipcode": True, "price": ":$,.0f", "sqft_living": True, "grade": True, "price_capped": False},
-            labels={"long": "Kinh độ", "lat": "Vĩ độ", "price_capped": "Giá (USD)"},
-            height=430,
-        )
-        fig_map.update_traces(marker=dict(size=5, opacity=0.65))
-        st.plotly_chart(fig_map, use_container_width=True)
+        st.markdown("#### Bản đồ nhiệt giá nhà theo khu vực")
+        # Mỗi mã bưu chính đóng góp một điểm, tránh đếm lặp theo số giao dịch.
+        if st.checkbox("Xem biểu đồ tọa độ khi không có Internet"):
+            fig = px.scatter(zip_stats, x="long", y="lat", color="median_price",
+                             hover_name="zipcode", color_continuous_scale="Turbo",
+                             labels={"median_price": "Giá trung vị (USD)"})
+            st.plotly_chart(fig, width="stretch")
+        else:
+            price_map = folium.Map(location=[47.51, -122.21], zoom_start=9)
+            max_price = zip_stats["median_price"].max()
+            points = []
+            for row in zip_stats.itertuples():
+                points.append([row.lat, row.long, row.median_price / max_price])
+                folium.CircleMarker(
+                    [row.lat, row.long], radius=4, color="#26334b", weight=1,
+                    fill=True, fill_color="white", fill_opacity=0.85,
+                    tooltip=f"ZIP {row.zipcode} · ${row.median_price:,.0f} · {row.count} giao dịch",
+                ).add_to(price_map)
+            HeatMap(points, radius=21, blur=15, max_zoom=9, min_opacity=0.15).add_to(price_map)
+            components.html(price_map.get_root().render(), height=430)
+            st.caption("Trọng số là giá trung vị mỗi mã vùng. Màu nóng tăng khi giá cao hoặc nhiều điểm ở gần nhau. Rê chuột vào chấm để xem giá.")
 
     with col_zip:
         st.markdown("#### 🏆 Top 10 Zipcode có Giá trung vị Cao nhất")
@@ -348,7 +381,7 @@ with tab2:
             height=430,
         )
         fig_zip.update_layout(yaxis=dict(categoryorder="total ascending"), coloraxis_showscale=False)
-        st.plotly_chart(fig_zip, use_container_width=True)
+        st.plotly_chart(fig_zip, width="stretch")
 
     st.markdown("#### 📋 Bảng tổng hợp Thị trường theo Mã vùng (Zipcode)")
     zip_display = zip_stats.sort_values("median_price", ascending=False).copy()
@@ -361,7 +394,7 @@ with tab2:
             "Vĩ độ TB": "{:.4f}",
             "Kinh độ TB": "{:.4f}",
         }),
-        use_container_width=True,
+        width="stretch",
         height=300,
     )
 
@@ -369,7 +402,7 @@ with tab2:
 # TAB 3: MODEL PERFORMANCE & EDA INSIGHTS
 # ==============================================================================
 with tab3:
-    st.subheader("Đánh giá và So sánh các Mô hình Học máy")
+    st.subheader("Đánh giá và so sánh mô hình · King County")
 
     res_df = pd.DataFrame(summary["modeling"]["model_results"]).T.reset_index().rename(columns={"index": "Mô hình"})
     c_left, c_right = st.columns(2)
@@ -381,7 +414,7 @@ with tab3:
             title="So sánh Hệ số xác định R² (Càng cao càng tốt)",
         )
         fig_r2.update_layout(xaxis_range=[0.65, 0.95], coloraxis_showscale=False, height=340)
-        st.plotly_chart(fig_r2, use_container_width=True)
+        st.plotly_chart(fig_r2, width="stretch")
 
     with c_right:
         fig_rmse = px.bar(
@@ -391,12 +424,12 @@ with tab3:
             title="So sánh Sai số RMSE (USD - Càng thấp càng tốt)",
         )
         fig_rmse.update_layout(coloraxis_showscale=False, height=340)
-        st.plotly_chart(fig_rmse, use_container_width=True)
+        st.plotly_chart(fig_rmse, width="stretch")
 
     st.markdown("#### Bảng chi tiết Hiệu năng các Mô hình trên Tập Kiểm thử (20%)")
     st.dataframe(
         res_df.style.format({"RMSE": "${:,.2f}", "MAE": "${:,.2f}", "R2": "{:.4f}", "MAPE_pct": "{:.2f}%"}),
-        use_container_width=True,
+        width="stretch",
     )
 
     col_fi, col_seg = st.columns([1.2, 1.0])
@@ -412,7 +445,7 @@ with tab3:
             height=360,
         )
         fig_fi.update_layout(yaxis=dict(categoryorder="total ascending"), coloraxis_showscale=False)
-        st.plotly_chart(fig_fi, use_container_width=True)
+        st.plotly_chart(fig_fi, width="stretch")
 
     with col_seg:
         st.markdown("#### 🎯 Đánh giá Sai số theo Phân khúc Giá")
@@ -421,10 +454,26 @@ with tab3:
         )
         st.dataframe(
             seg_df.style.format({"MAE (USD)": "${:,.0f}", "MAPE (%)": "{:.2f}%"}),
-            use_container_width=True,
+            width="stretch",
         )
         st.info(
             f"**Kiểm chứng chéo 5-Fold Cross-Validation (XGBoost Tuned):**\n\n"
             f"- R² trung bình: **{summary['modeling']['cv_5fold_r2_mean']:.4f} ± {summary['modeling']['cv_5fold_r2_std']:.4f}**\n"
             f"- RMSE trung bình: **${summary['modeling']['cv_5fold_rmse_mean']:,.0f} ± ${summary['modeling']['cv_5fold_rmse_std']:,.0f}**"
         )
+
+    st.subheader("Kết quả riêng trên Houses Dataset")
+    houses = json.loads((BASE_DIR / "models/houses_cnn.json").read_text())
+    st.caption(f"{houses['train']} căn huấn luyện, {houses['test']} căn kiểm thử. Cùng cách chia cho cả 4 mô hình. Chỉ CNN dùng thêm ảnh mặt tiền.")
+    st.dataframe(pd.DataFrame(houses["results"]).T, width="stretch")
+    st.markdown("[Dữ liệu và ảnh của Ahmed & Moustafa (2016)](https://github.com/emanhamed/Houses-dataset)")
+
+    with st.expander("MLOps · Lịch sử cập nhật King County"):
+        st.write("Đang dùng", version or "mô hình gốc")
+        history = []
+        for path in sorted(RUNS_DIR.glob("*/metrics.json"), reverse=True)[:10]:
+            history.append(json.loads(path.read_text()))
+        if history:
+            st.dataframe(history, hide_index=True, width="stretch")
+        else:
+            st.caption("Chưa có lần cập nhật nào. Chạy python src/pipeline.py để huấn luyện lại.")

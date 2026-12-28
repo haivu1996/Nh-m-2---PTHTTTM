@@ -275,6 +275,18 @@
         "R2": 0.7761,
         "MAPE_pct": 22.58
       },
+      "Lasso Regression": {
+        "RMSE": 183987.3,
+        "MAE": 112906.94,
+        "R2": 0.7762,
+        "MAPE_pct": 22.59
+      },
+      "CatBoost": {
+        "RMSE": 121726.0,
+        "MAE": 62671.47,
+        "R2": 0.902,
+        "MAPE_pct": 11.64
+      },
       "Random Forest": {
         "RMSE": 132643.78,
         "MAE": 68364.49,

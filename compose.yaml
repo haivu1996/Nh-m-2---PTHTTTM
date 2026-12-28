@@ -1,0 +1,15 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - ./runs:/app/runs
+
+  trainer:
+    build: .
+    profiles: [auto]
+    volumes:
+      - ./runs:/app/runs
+    # Chạy khi bật chế độ tự động, sau đó lặp lại mỗi 7 ngày.
+    command: ["sh", "-c", "while true; do python src/pipeline.py --download; sleep 604800; done"]
