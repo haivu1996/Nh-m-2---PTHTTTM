@@ -1,11 +1,4 @@
-"""
-Tạo tài liệu Kế hoạch dự án (Ke_Hoach_Du_An_De_Tai_11.docx)
-theo đúng chuẩn thể thức văn bản Việt Nam (Nghị định 30/2020/NĐ-CP):
-  - Khổ A4 (21 x 29.7 cm), căn lề: Trái 3.0 cm, Phải 2.0 cm, Trên 2.0 cm, Dưới 2.0 cm
-  - Phông chữ thống nhất: Times New Roman, cỡ chữ nội dung 13 pt, giãn dòng 1.3
-  - Ngôn ngữ mạch lạc, rõ ràng, logic, thuần Việt
-"""
-
+"""Tạo kế hoạch đề tài 11 theo mẫu của học phần."""
 from pathlib import Path
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_ALIGN_VERTICAL
@@ -58,7 +51,7 @@ def add_lines_to_cell(cell, lines: list[tuple[str, str]], align=WD_ALIGN_PARAGRA
         p.alignment = align
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(4 if idx < len(lines) - 1 else 0)
-        p.paragraph_format.line_spacing = 1.25
+        p.paragraph_format.line_spacing = 1.12
         if bold_prefix:
             rb = p.add_run(bold_prefix)
             rb.bold = True
@@ -74,6 +67,8 @@ def add_lines_to_cell(cell, lines: list[tuple[str, str]], align=WD_ALIGN_PARAGRA
 
 def build_project_plan():
     doc = Document()
+    doc.core_properties.title = "Đề tài 11 · Kế hoạch dự án"
+    doc.core_properties.author = "Vũ Hoàng Hải, Vũ Mai Anh"
 
     # Căn lề chuẩn văn bản Việt Nam (Nghị định 30/2020/NĐ-CP)
     for section in doc.sections:
@@ -117,7 +112,7 @@ def build_project_plan():
     p_mon = doc.add_paragraph()
     p_mon.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_mon.paragraph_format.space_after = Pt(4)
-    r_mon = p_mon.add_run("PHÁT TRIỂN HỆ THỐNG THÔNG MINH")
+    r_mon = p_mon.add_run("PHÁT TRIỂN CÁC HỆ THỐNG THÔNG MINH")
     r_mon.bold = True
     r_mon.font.name = "Times New Roman"
     r_mon.font.size = Pt(14)
@@ -134,96 +129,45 @@ def build_project_plan():
 
     # Bảng biểu mẫu chuẩn đúng các đề mục người dùng yêu cầu
     rows_spec = [
-        (
-            "Môn học",
-            [("", "Phát triển hệ thống thông minh")],
-            WD_ALIGN_PARAGRAPH.LEFT,
-        ),
-        (
-            "Tên nhóm",
-            [("", "Nhóm Đề tài 11")],
-            WD_ALIGN_PARAGRAPH.LEFT,
-        ),
-        (
-            "Trưởng nhóm /\nCác thành viên nhóm",
-            [
-                ("Trưởng nhóm: ", "Vũ Hoàng Hải — Mã sinh viên: K25DTCN286"),
-                ("Thành viên: ", "Vũ Mai Anh — Mã sinh viên: K23DTCN328"),
-            ],
-            WD_ALIGN_PARAGRAPH.LEFT,
-        ),
-        (
-            "Tên đề tài",
-            [
-                ("Đề tài 11: ", "Hệ thống Định giá Bất động sản và Phân tích Xu hướng Thị trường"),
-            ],
-            WD_ALIGN_PARAGRAPH.LEFT,
-        ),
-        (
-            "Mục tiêu",
-            [
-                ("- ", "Xây dựng quy trình làm sạch dữ liệu và tạo đặc trưng chuyên sâu nhằm khai thác hiệu quả các yếu tố ảnh hưởng đến giá nhà như vị trí địa lý, quy mô diện tích, chất lượng xây dựng và thời điểm giao dịch."),
-                ("- ", "Thực hiện phân tích dữ liệu khám phá và đánh giá xu hướng thị trường nhà ở theo tháng, theo mùa vụ, theo mã bưu chính và theo từng phân khúc giá."),
-                ("- ", "Huấn luyện, so sánh và tinh chỉnh nhiều thuật toán học máy hồi quy để tìm ra mô hình định giá có độ chính xác cao, ổn định (đạt hệ số xác định R² trên 0,88 và sai số phần trăm trung bình dưới 15%)."),
-                ("- ", "Phát triển ứng dụng web thân thiện giúp người dùng nhập thông tin bất động sản để nhận giá ước tính tức thời kèm khoảng giá tham khảo và xem trực quan diễn biến thị trường."),
-            ],
-            WD_ALIGN_PARAGRAPH.JUSTIFY,
-        ),
-        (
-            "Tóm tắt",
-            [
-                ("", "Trong lĩnh vực bất động sản, giá trị mỗi căn nhà chịu chi phối đồng thời bởi nhiều yếu tố phức tạp như vị trí, diện tích sử dụng, tình trạng công trình và biến động cung cầu theo thời gian. Việc định giá theo cách truyền thống thường dựa nhiều vào cảm tính, tốn thời gian và dễ tạo ra sự chênh lệch thông tin giữa bên mua và bên bán. Dự án này tập trung xây dựng một hệ thống định giá bất động sản tự động kết hợp phân tích xu hướng thị trường dựa trên công nghệ học máy. Sử dụng bộ dữ liệu giao dịch nhà ở thực tế tại hạt King (bang Washington, Hoa Kỳ), nhóm triển khai quy trình khép kín từ làm sạch dữ liệu, xây dựng 32 đặc trưng đầu vào, đánh giá so sánh 6 mô hình học máy khác nhau cho tới đóng gói mô hình tối ưu vào một ứng dụng web trực quan, phục vụ tra cứu và hỗ trợ ra quyết định hiệu quả."),
-            ],
-            WD_ALIGN_PARAGRAPH.JUSTIFY,
-        ),
-        (
-            "Phương pháp",
-            [
-                ("1. Tiền xử lý và tạo đặc trưng: ", "Chuẩn hóa định dạng ngày giao dịch, số tầng và mã vùng; loại bỏ các mã nhà trùng lặp (giữ lại giao dịch mới nhất) và lọc bỏ bản ghi bất thường (như nhà có 0 phòng ngủ, 0 phòng tắm hoặc lỗi nhập 33 phòng ngủ). Bổ sung 14 đặc trưng mới mang ý nghĩa thực tiễn như tuổi nhà, tuổi sử dụng sau cải tạo, khoảng cách theo đường chim bay tới trung tâm thành phố Seattle, tỷ lệ diện tích tầng hầm, tỷ lệ diện tích so với khu lân cận và chỉ số chất lượng tổng hợp."),
-                ("2. Phân tích khám phá và xu hướng thị trường: ", "Thống kê mô tả, kiểm tra phân phối giá nhà trước và sau khi lấy logarit, xây dựng ma trận tương quan, biểu diễn bản đồ phân bố giá theo kinh độ - vĩ độ, đồng thời tổng hợp biến động giá và lượng giao dịch theo từng tháng."),
-                ("3. Huấn luyện và tối ưu mô hình: ", "Chia dữ liệu sạch theo tỷ lệ 80% huấn luyện và 20% kiểm thử; lần lượt xây dựng và đối chiếu 6 mô hình gồm Hồi quy tuyến tính, Hồi quy Ridge, Rừng ngẫu nhiên (Random Forest), Gradient Boosting, XGBoost cơ bản và XGBoost tinh chỉnh siêu tham số kết hợp biến đổi logarit biến mục tiêu. Áp dụng kiểm chứng chéo 5 phần để đảm bảo mô hình không bị quá khớp."),
-                ("4. Đánh giá và triển khai ứng dụng: ", "Đánh giá mô hình bằng 4 thước đo chuẩn (R², RMSE, MAE, MAPE) và phân tích sai số theo từng phân khúc giá; lưu trữ mô hình tối ưu và xây dựng giao diện web tương tác bằng thư viện Streamlit."),
-            ],
-            WD_ALIGN_PARAGRAPH.JUSTIFY,
-        ),
-        (
-            "Dữ liệu",
-            [
-                ("Nguồn dữ liệu: ", "Bộ dữ liệu giao dịch mua bán nhà ở tại hạt King, bang Washington, Hoa Kỳ (tệp kc_house_data.csv)."),
-                ("Quy mô và phạm vi: ", "Gồm 21.613 bản ghi giao dịch ban đầu (sau khi làm sạch còn 21.419 giao dịch hợp lệ), ghi nhận từ tháng 05/2014 đến tháng 05/2015 trên địa bàn 70 mã bưu chính khác nhau."),
-                ("Cấu trúc thuộc tính (21 cột gốc): ", "Bao gồm 4 nhóm chính: (i) Thông tin giao dịch (mã định danh, ngày bán, giá bán thực tế); (ii) Quy mô không gian (số phòng ngủ, số phòng tắm, diện tích sử dụng, diện tích đất, số tầng, diện tích tầng trên, diện tích tầng hầm); (iii) Chất lượng công trình (giáp mặt nước, điểm tầm nhìn, tình trạng bảo trì, cấp độ xây dựng từ 1 đến 13, năm xây dựng, năm cải tạo); và (iv) Vị trí địa lý (mã vùng, vĩ độ, kinh độ, diện tích trung bình của 15 căn nhà lân cận)."),
-            ],
-            WD_ALIGN_PARAGRAPH.JUSTIFY,
-        ),
-        (
-            "Đầu ra mong muốn đạt được",
-            [
-                ("1. Sổ tay phân tích và thực nghiệm (.ipynb): ", "Ghi chép đầy đủ, minh bạch toàn bộ quy trình từ mô tả dữ liệu, làm sạch, trực quan hóa, tạo đặc trưng đến huấn luyện và so sánh kết quả 6 mô hình."),
-                ("2. Mô hình định giá tối ưu: ", "Hoạt động ổn định với độ chính xác cao trên tập kiểm thử (R² đạt khoảng 0,89 đến 0,90; kiểm chứng chéo 5 phần đạt R² khoảng 0,905; sai số phần trăm trung bình khoảng 11,2%)."),
-                ("3. Ứng dụng web định giá và phân tích thị trường: ", "Gồm 3 chức năng hoàn chỉnh: định giá căn nhà kèm khoảng giá hợp lý và biểu đồ phân tích độ nhạy; bảng điều khiển theo dõi xu hướng thị trường theo tháng và theo khu vực; trang công khai hiệu năng các mô hình."),
-                ("4. Báo cáo dự án cuối khóa (.docx): ", "Trình bày đúng quy chuẩn văn bản hành chính - học thuật Việt Nam, có đầy đủ sơ đồ hệ thống, bảng số liệu và biểu đồ minh họa."),
-            ],
-            WD_ALIGN_PARAGRAPH.JUSTIFY,
-        ),
-        (
-            "Vai trò của từng thành viên trong nhóm",
-            [
-                ("- Vũ Hoàng Hải (Mã SV: K25DTCN286 — Trưởng nhóm, đóng góp 50%): ", "Phụ trách điều phối chung tiến độ dự án; thiết kế kiến trúc hệ thống; xây dựng quy trình tiền xử lý dữ liệu và tạo đặc trưng; huấn luyện, tinh chỉnh siêu tham số và kiểm chứng chéo các mô hình học máy; tích hợp bộ suy luận dự đoán vào ứng dụng web."),
-                ("- Vũ Mai Anh (Mã SV: K23DTCN328 — Thành viên, đóng góp 50%): ", "Phụ trách phân tích dữ liệu khám phá và phân tích xu hướng thị trường; thiết kế và hoàn thiện giao diện người dùng trên nền tảng Streamlit; thực hiện kiểm thử hệ thống, phân tích sai số theo phân khúc giá và biên tập kế hoạch, báo cáo tổng kết dự án."),
-            ],
-            WD_ALIGN_PARAGRAPH.JUSTIFY,
-        ),
-        (
-            "Tóm tắt lịch trình",
-            [
-                ("- Tuần 1 (Khởi động và khảo sát): ", "Xác định phạm vi bài toán, phân công công việc, khảo sát dữ liệu gốc và hoàn thiện bản Kế hoạch dự án."),
-                ("- Tuần 2 (Xử lý dữ liệu và khám phá): ", "Làm sạch dữ liệu, loại bỏ giá trị bất thường, xây dựng 32 đặc trưng và vẽ các biểu đồ phân tích xu hướng thị trường."),
-                ("- Tuần 3 (Xây dựng và tối ưu mô hình): ", "Huấn luyện 6 mô hình học máy, tinh chỉnh siêu tham số cho XGBoost, thực hiện kiểm chứng chéo 5 phần và đánh giá độ chính xác."),
-                ("- Tuần 4 (Phát triển ứng dụng web): ", "Xây dựng giao diện web 3 phân hệ bằng Streamlit, kết nối mô hình đã huấn luyện và kiểm tra tốc độ phản hồi."),
-                ("- Tuần 5 (Kiểm thử và hoàn thiện báo cáo): ", "Kiểm thử toàn diện trên các kịch bản thực tế, rà soát sổ tay thực nghiệm, hoàn thiện báo cáo cuối khóa và chuẩn bị thuyết trình."),
-            ],
-            WD_ALIGN_PARAGRAPH.JUSTIFY,
-        ),
+        ("Môn học", [("", "Phát triển các hệ thống thông minh (INT14151)")]),
+        ("Tên nhóm", [("", "Nhóm Đề tài 11")]),
+        ("Thành viên", [
+            ("Vũ Hoàng Hải ", "· K25DTCN286 · Trưởng nhóm"),
+            ("Vũ Mai Anh ", "· K23DTCN328"),
+        ]),
+        ("Tên đề tài", [("Đề tài 11. ", "Hệ thống định giá bất động sản và phân tích xu hướng thị trường")]),
+        ("Mục tiêu", [
+            ("Định giá. ", "Ước tính giá nhà tại King County. Mục tiêu trên tập kiểm thử là R² > 0,88 và MAPE < 15%."),
+            ("Phân tích. ", "Theo dõi giá trung vị và số giao dịch theo tháng, so sánh các khu vực trên bản đồ nhiệt."),
+            ("Thử nghiệm ảnh. ", "Đánh giá khả năng dự đoán khi kết hợp ảnh mặt tiền với thông tin căn nhà."),
+        ]),
+        ("Tóm tắt", [
+            ("", "Người dùng nhập thông tin nhà để xem giá ước tính và so sánh với khu vực. Hệ thống sẽ lưu kết quả từng lần huấn luyện và chỉ cập nhật mô hình King County khi đạt cả hai ngưỡng."),
+        ]),
+        ("Phương pháp", [
+            ("King County. ", "Dùng Scrapy tải tệp CSV, giữ giao dịch mới nhất mỗi căn và tạo 32 đặc trưng. Chia dữ liệu 80/20 và so sánh 8 cấu hình gồm hồi quy tuyến tính, Ridge, Lasso, Random Forest, Gradient Boosting, CatBoost và hai cấu hình XGBoost."),
+            ("Houses. ", "Ghép ảnh mặt tiền theo số thứ tự căn. So sánh Ridge, Lasso, CatBoost và mạng kết hợp dữ liệu bảng với CNN trên cùng 107 căn kiểm thử."),
+        ]),
+        ("Dữ liệu", [
+            ("King County. ", "21.613 giao dịch tại bang Washington, Hoa Kỳ, từ tháng 5/2014 đến tháng 5/2015. Dữ liệu có giá, tọa độ, diện tích và thông tin công trình."),
+            ("Houses Dataset. ", "535 căn của Ahmed và Moustafa (2016). Mỗi căn dùng một ảnh mặt tiền, số phòng ngủ, số phòng tắm, diện tích, mã ZIP và giá bán. Hai nguồn được đánh giá riêng."),
+        ]),
+        ("Đầu ra mong muốn đạt được", [
+            ("Ứng dụng. ", "Website Streamlit chạy bằng Docker Compose, có chức năng định giá, tải ảnh, bản đồ nhiệt Folium và bảng đánh giá."),
+            ("Vận hành. ", "Quy trình ETL và MLOps có lịch chạy 7 ngày, lịch sử phiên bản và cơ chế giữ mô hình cũ khi lần chạy mới không đạt. GitHub Actions thực hiện kiểm thử tự động."),
+            ("Tài liệu. ", "Báo cáo Word, sơ đồ, bảng kết quả theo từng bộ dữ liệu, mã nguồn và hướng dẫn chạy thử."),
+        ]),
+        ("Vai trò của từng thành viên", [
+            ("Vũ Hoàng Hải (55%). ", "Điều phối, thiết kế kiến trúc, xử lý dữ liệu, xây dựng mô hình cơ sở, tinh chỉnh XGBoost và tích hợp chức năng định giá."),
+            ("Vũ Mai Anh (45%). ", "Bổ sung Lasso, CatBoost, CNN, bản đồ nhiệt và giao diện tải ảnh. Xây dựng quy trình MLOps, Docker, GitHub Actions và kiểm thử."),
+        ]),
+        ("Tóm tắt lịch trình", [
+            ("Tuần 1. ", "Khảo sát hai nguồn dữ liệu và chốt tiêu chí đánh giá."),
+            ("Tuần 2. ", "Làm sạch, tạo đặc trưng và phân tích xu hướng."),
+            ("Tuần 3. ", "Huấn luyện và so sánh mô hình trên từng bộ dữ liệu."),
+            ("Tuần 4. ", "Tích hợp web, ảnh, bản đồ và quy trình cập nhật."),
+            ("Tuần 5. ", "Kiểm thử bằng Docker, hoàn thiện báo cáo và chuẩn bị bảo vệ."),
+        ]),
     ]
 
     table = doc.add_table(rows=len(rows_spec), cols=2)
@@ -247,8 +191,10 @@ def build_project_plan():
     col_w_left = Cm(4.2)
     col_w_right = Cm(11.8)
 
-    for label, content_lines, align in rows_spec:
-        row = table.rows[rows_spec.index((label, content_lines, align))]
+    table.autofit = False
+    table.columns[0].width = col_w_left
+    table.columns[1].width = col_w_right
+    for row, (label, content_lines) in zip(table.rows, rows_spec):
         prevent_row_split(row)
         c_left, c_right = row.cells[0], row.cells[1]
         c_left.width = col_w_left
@@ -273,10 +219,11 @@ def build_project_plan():
         rl.font.size = Pt(12.5)
         rl.font.color.rgb = BLACK
 
-        add_lines_to_cell(c_right, content_lines, align=align)
+        add_lines_to_cell(c_right, content_lines, align=WD_ALIGN_PARAGRAPH.LEFT)
 
     # Phần ngày tháng và chữ ký chuẩn văn bản Việt Nam
     p_sig = doc.add_paragraph()
+    p_sig.paragraph_format.keep_together = True
     p_sig.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     p_sig.paragraph_format.space_before = Pt(16)
     p_sig.paragraph_format.line_spacing = 1.3
@@ -295,7 +242,7 @@ def build_project_plan():
     r_name.font.size = Pt(12.5)
 
     doc.save(str(OUTPUT_DOCX))
-    print(f"Da tao thanh cong Ke hoach du an chuan van ban Viet Nam: {OUTPUT_DOCX}")
+    print(f"Đã tạo kế hoạch {OUTPUT_DOCX}")
 
 
 if __name__ == "__main__":
