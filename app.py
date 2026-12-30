@@ -5,6 +5,7 @@ Hệ thống Định giá Bất động sản và Phân tích Xu hướng Thị 
 Sinh viên thực hiện:
   - Vũ Hoàng Hải (K25DTCN286)
   - Vũ Mai Anh (K23DTCN328)
+  - Nguyễn Văn Hải (B24DTCN027)
 """
 
 import json
@@ -221,7 +222,7 @@ with st.sidebar:
     st.caption("Hệ thống Định giá Bất động sản & Phân tích Xu hướng Thị trường (King County, USA)")
     st.divider()
     st.markdown("**Nhóm thực hiện**")
-    st.markdown("- Vũ Hoàng Hải (`K25DTCN286`)\n- Vũ Mai Anh (`K23DTCN328`)")
+    st.markdown("- Vũ Hoàng Hải (`K25DTCN286`)\n- Vũ Mai Anh (`K23DTCN328`)\n- Nguyễn Văn Hải (`B24DTCN027`)")
     st.divider()
     st.markdown("**Trạng thái mô hình AI**")
     st.caption(f"Mô hình: **{best_name}**\n\nPhiên bản: `{version or 'Gốc'}`")

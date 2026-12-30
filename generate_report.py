@@ -272,7 +272,7 @@ def build_report():
 
     doc = Document()
     doc.core_properties.title = "Đề tài 11 · Báo cáo dự án cuối khóa"
-    doc.core_properties.author = "Vũ Hoàng Hải, Vũ Mai Anh"
+    doc.core_properties.author = "Vũ Hoàng Hải, Vũ Mai Anh, Nguyễn Văn Hải"
 
     # Cấu hình chuẩn văn bản Việt Nam cho Section 1 (Trang bìa có khung viền đôi)
     sec_cover = doc.sections[0]
@@ -342,7 +342,7 @@ def build_report():
     r_nh.font.size = Pt(13.5)
 
     # Bảng thông tin thành viên trên trang bìa
-    cover_tbl = doc.add_table(rows=3, cols=3)
+    cover_tbl = doc.add_table(rows=4, cols=3)
     cover_tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     cover_tbl.style = "Table Grid"
     cover_widths = [Cm(1.4), Cm(4.0), Cm(7.6)]
@@ -350,6 +350,7 @@ def build_report():
         ["STT", "Mã sinh viên", "Họ và tên sinh viên"],
         ["1", "K25DTCN286", "Vũ Hoàng Hải (Trưởng nhóm)"],
         ["2", "K23DTCN328", "Vũ Mai Anh"],
+        ["3", "B24DTCN027", "Nguyễn Văn Hải"],
     ]
     cover_tbl.autofit = False
     for column, width in zip(cover_tbl.columns, cover_widths):
@@ -408,8 +409,9 @@ def build_report():
     add_body(doc, "Nhóm đặt hai tiêu chí cập nhật mô hình King County là R² > 0,88 và MAPE < 15%. Người dùng có thể xem xu hướng theo tháng, so sánh khu vực trên bản đồ và kiểm tra sai số theo phân khúc. Với Houses, nhóm đánh giá riêng khả năng ước tính giá khi bổ sung ảnh.")
     add_heading_2(doc, "1.3. Thành viên và phân công vai trò")
     add_standard_table(doc, "Bảng 1.1. Phân công nhiệm vụ", ["Thành viên", "Công việc chính", "Tỷ lệ"], [
-        ["Vũ Hoàng Hải\nK25DTCN286\nTrưởng nhóm", "Điều phối, thiết kế kiến trúc, xử lý dữ liệu và tạo đặc trưng. Xây dựng mô hình cơ sở, tinh chỉnh XGBoost và tích hợp chức năng định giá.", "55%"],
-        ["Vũ Mai Anh\nK23DTCN328", "Bổ sung Lasso, CatBoost, CNN, bản đồ nhiệt và giao diện tải ảnh. Xây dựng quy trình MLOps, Docker, GitHub Actions và kiểm thử.", "45%"],
+        ["Vũ Hoàng Hải\nK25DTCN286\nTrưởng nhóm", "Điều phối chung, thiết kế kiến trúc hệ thống, xử lý dữ liệu và tạo đặc trưng. Xây dựng mô hình cơ sở, tinh chỉnh XGBoost, phát triển sổ tay thực nghiệm và tích hợp định giá, bản đồ phân vùng 70 khu vực.", "50%"],
+        ["Vũ Mai Anh\nK23DTCN328", "Bổ sung Lasso, CatBoost, thí nghiệm CNN ảnh mặt tiền và giao diện tải ảnh. Xây dựng quy trình MLOps, đóng gói Docker, GitHub Actions và kiểm thử tự động.", "30%"],
+        ["Nguyễn Văn Hải\nB24DTCN027", "Khảo sát dữ liệu gốc, thực hiện phân tích khám phá (EDA) và tổng hợp xu hướng thị trường, kiểm thử kịch bản định giá thực tế theo phân khúc và hoàn thiện kế hoạch, báo cáo dự án.", "20%"],
     ], [3.6, 10.6, 1.8], {0, 1})
     add_heading_2(doc, "1.4. Lịch trình và các mốc quan trọng")
     add_standard_table(doc, "Bảng 1.2. Kế hoạch thực hiện trong năm tuần", ["Tuần", "Công việc", "Đầu ra dự kiến"], [

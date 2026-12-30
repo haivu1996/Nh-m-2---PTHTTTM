@@ -3,8 +3,9 @@
 
 **Môn học:** Phát triển Hệ thống Thông minh  
 **Nhóm thực hiện:**
-- **Vũ Hoàng Hải** — `K25DTCN286`
-- **Vũ Mai Anh** — `K23DTCN328`
+- **Vũ Hoàng Hải** — `K25DTCN286` *(Trưởng nhóm — 50%: Điều phối, kiến trúc hệ thống, tiền xử lý, tạo đặc trưng, huấn luyện & tối ưu XGBoost, Notebook thực nghiệm & bản đồ phân vùng 70 khu vực)*
+- **Vũ Mai Anh** — `K23DTCN328` *(Thành viên — 30%: Bổ sung Lasso/CatBoost, thí nghiệm CNN ảnh mặt tiền, quy trình MLOps, Docker, kiểm thử tự động & GitHub Actions CI/CD)*
+- **Nguyễn Văn Hải** — `B24DTCN027` *(Thành viên — 20%: Khảo sát dữ liệu gốc, phân tích khám phá EDA & xu hướng thị trường, kiểm thử kịch bản định giá theo phân khúc, biên tập Kế hoạch & Báo cáo cuối khóa)*
 
 ## Chạy demo
 

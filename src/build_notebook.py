@@ -37,8 +37,9 @@ cells = [
 
 - **Môn học:** Phát triển Hệ thống Thông minh
 - **Nhóm thực hiện:**
-  - Vũ Hoàng Hải (`K25DTCN286`)
+  - Vũ Hoàng Hải (`K25DTCN286` — Trưởng nhóm)
   - Vũ Mai Anh (`K23DTCN328`)
+  - Nguyễn Văn Hải (`B24DTCN027`)
 - **Bộ dữ liệu:** King County House Sales (`kc_house_data.csv` — 21.613 giao dịch, 21 thuộc tính)
 
 ---

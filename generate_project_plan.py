@@ -68,7 +68,7 @@ def add_lines_to_cell(cell, lines: list[tuple[str, str]], align=WD_ALIGN_PARAGRA
 def build_project_plan():
     doc = Document()
     doc.core_properties.title = "Đề tài 11 · Kế hoạch dự án"
-    doc.core_properties.author = "Vũ Hoàng Hải, Vũ Mai Anh"
+    doc.core_properties.author = "Vũ Hoàng Hải, Vũ Mai Anh, Nguyễn Văn Hải"
 
     # Căn lề chuẩn văn bản Việt Nam (Nghị định 30/2020/NĐ-CP)
     for section in doc.sections:
@@ -134,6 +134,7 @@ def build_project_plan():
         ("Thành viên", [
             ("Vũ Hoàng Hải ", "· K25DTCN286 · Trưởng nhóm"),
             ("Vũ Mai Anh ", "· K23DTCN328"),
+            ("Nguyễn Văn Hải ", "· B24DTCN027"),
         ]),
         ("Tên đề tài", [("Đề tài 11. ", "Hệ thống định giá bất động sản và phân tích xu hướng thị trường")]),
         ("Mục tiêu", [
@@ -158,8 +159,9 @@ def build_project_plan():
             ("Tài liệu. ", "Báo cáo Word, sơ đồ, bảng kết quả theo từng bộ dữ liệu, mã nguồn và hướng dẫn chạy thử."),
         ]),
         ("Vai trò của từng thành viên", [
-            ("Vũ Hoàng Hải (55%). ", "Điều phối, thiết kế kiến trúc, xử lý dữ liệu, xây dựng mô hình cơ sở, tinh chỉnh XGBoost và tích hợp chức năng định giá."),
-            ("Vũ Mai Anh (45%). ", "Bổ sung Lasso, CatBoost, CNN, bản đồ nhiệt và giao diện tải ảnh. Xây dựng quy trình MLOps, Docker, GitHub Actions và kiểm thử."),
+            ("Vũ Hoàng Hải (50%). ", "Điều phối chung, thiết kế kiến trúc hệ thống, xử lý dữ liệu, tạo đặc trưng, xây dựng mô hình cơ sở, tinh chỉnh XGBoost, phát triển sổ tay thực nghiệm và tích hợp định giá, bản đồ phân vùng 70 khu vực trên web."),
+            ("Vũ Mai Anh (30%). ", "Bổ sung Lasso, CatBoost, thí nghiệm CNN ảnh mặt tiền và giao diện tải ảnh. Xây dựng quy trình MLOps, đóng gói Docker, GitHub Actions và kiểm thử tự động."),
+            ("Nguyễn Văn Hải (20%). ", "Khảo sát dữ liệu gốc, thực hiện phân tích khám phá (EDA) và tổng hợp xu hướng thị trường, kiểm thử kịch bản định giá thực tế theo phân khúc và hoàn thiện kế hoạch, báo cáo dự án."),
         ]),
         ("Tóm tắt lịch trình", [
             ("Tuần 1. ", "Khảo sát hai nguồn dữ liệu và chốt tiêu chí đánh giá."),
